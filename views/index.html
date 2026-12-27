@@ -72,7 +72,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
             <input type="hidden" name="ju" value="<%= juMethod %>">
             <input type="hidden" name="ji" value="<%= jiMethod %>">
             <input type="hidden" name="an" value="<%= anMethod %>">
-            <label>你的出生年
+            <label><%= purpose === '学业' ? '考生' : '你' %>的出生年
                 <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="如 1988" value="<%= self ? self.year : '' %>">
             </label>
             <label><%= otherName %>的出生年
