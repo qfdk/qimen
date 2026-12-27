@@ -1,28 +1,24 @@
-<%# 单宫：左上暗干，右上空亡/驿马，左中解盘角色，右侧天盘干（含寄干），右下地盘干 %>
+<%# 单宫：左上暗干，右上空亡/驿马，左中角色，右侧天盘干（含寄干），右下地盘干 %>
 <%
 const { JIU_GONG, JIU_XING, BA_MEN, BA_SHEN, GAN_WUXING } = constants;
 const a = qimen.jiuGongAnalysis[g];
-const wx = el => (el ? 'wuxing-' + el : '');
+const wx = el => (el ? 'wx-' + el : '');
 const marks = [];
 for (const [key, mark] of [['self', '人'], ['other', '对'], ['yong', '用']]) {
     if (qimen.analysis.roles.some(r => r.key === key && r.gong === g)) marks.push(mark);
 }
+const title = [a.gongName + JIU_GONG[g].cn + '宫', a.shen, a.xing, a.men, `天盘${a.tianGan}${a.jiGan}`, `地盘${a.diGan}`,
+    a.kongWang && '空亡', a.yiMa && '驿马'].filter(Boolean).join('，');
 %>
-<a class="gong gong<%= g %> <%= g === qimen.zhiFuGong ? 'zhifu' : '' %> <%= g === qimen.zhiShiGong ? 'zhishi' : '' %>" href="#gong-<%= g %>">
-    <div class="gong-content">
-        <div class="gong-dizhi" title="暗干"><%= a.anGan %></div>
-        <div class="gong-bashen <%= a.shen ? wx(BA_SHEN[a.shen].element) : '' %>"><%= a.shen %></div>
-        <div class="gong-tianganfang">
-            <% if (a.yiMa) { %><span class="circle-mark green-circle" title="驿马">马</span><% } %>
-            <% if (a.kongWang) { %><span class="circle-mark yellow-circle" title="空亡">空</span><% } %>
-        </div>
-        <div class="gong-roles"><% marks.forEach(m => { %><span><%= m %></span><% }) %></div>
-        <div class="gong-jiuxing <%= a.xing ? wx(JIU_XING[a.xing].element) : '' %>"><%= a.xing %></div>
-        <div class="gong-bamen <%= a.men ? wx(BA_MEN[a.men].element) : '' %>"><%= a.men %></div>
-        <div class="gong-jigan <%= wx(GAN_WUXING[a.jiGan]) %>" title="随天禽寄行的中五宫天干"><%= a.jiGan %></div>
-        <div class="gong-tiangan <%= wx(GAN_WUXING[a.tianGan]) %>" title="天盘干"><%= a.tianGan %></div>
-        <div class="gong-gongname <%= wx(a.element) %>"><%= a.gongName %></div>
-        <div class="gong-number"><%= JIU_GONG[g].cn %></div>
-        <div class="gong-dipan <%= wx(GAN_WUXING[a.diGan]) %>" title="地盘干"><%= a.diGan %></div>
-    </div>
+<a class="gong <%= g === qimen.zhiFuGong ? 'zhifu' : '' %> <%= g === qimen.zhiShiGong ? 'zhishi' : '' %>" href="#gong-<%= g %>" aria-label="<%= title %>">
+    <span class="an" title="暗干"><%= a.anGan %></span>
+    <span class="shen <%= a.shen ? wx(BA_SHEN[a.shen].element) : '' %>"><%= a.shen %></span>
+    <span class="flags"><% if (a.kongWang) { %><i>空</i><% } %><% if (a.yiMa) { %><i class="ma">马</i><% } %></span>
+    <span class="marks"><% marks.forEach(m => { %><b><%= m %></b><% }) %></span>
+    <span class="xing <%= a.xing ? wx(JIU_XING[a.xing].element) : '' %>"><%= a.xing %></span>
+    <span class="men <%= a.men ? wx(BA_MEN[a.men].element) : '' %>"><%= a.men %></span>
+    <span class="ji <%= wx(GAN_WUXING[a.jiGan]) %>" title="随天禽寄行的中五宫天干"><%= a.jiGan %></span>
+    <span class="tian <%= wx(GAN_WUXING[a.tianGan]) %>" title="天盘干"><%= a.tianGan %></span>
+    <span class="name"><%= a.gongName %><%= JIU_GONG[g].cn %></span>
+    <span class="di <%= wx(GAN_WUXING[a.diGan]) %>" title="地盘干"><%= a.diGan %></span>
 </a>

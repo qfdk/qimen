@@ -1,372 +1,278 @@
+/* 手机优先；宽度够 900px 时盘与解说并排 */
+:root {
+    --bg: #edf1f1;
+    --card: #fff;
+    --ink: #1a2529;
+    --muted: #56656a;
+    --line: #cdd6d7;
+    --accent: #1b5566;
+    --head: #17343d;
+    --red: #b5322a;
+    --ji: #2b6b47;
+    --xiong: #a83228;
+    --ping: #5a666a;
+    --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+    color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body {
     margin: 0;
-    padding-bottom: 60px;
-    padding-top: 60px;
-    background-color: #f5f5f5;
-    font-family: "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    color: #333;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    overflow-wrap: anywhere;
 }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; }
+a { color: var(--accent); }
+small { font-size: 13px; color: var(--muted); font-weight: normal; }
+:focus-visible { outline: 3px solid #e09a2d; outline-offset: 2px; }
 
-/* 奇门盘样式 */
-.qimen-pan {
-    margin: 0 auto 30px;
-    padding: 15px;
-    background-color: #fff;
-    border-radius: 5px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-}
-
-/* 九宫格网格 */
-.pan-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    gap: 0;
-    width: 100%;
-    max-width: 480px;
-    aspect-ratio: 1/1;
-    position: relative;
-    z-index: 2;
+.wrap {
+    max-width: 1120px;
     margin: 0 auto;
-    border: 1px solid #ccc;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
 }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+.hint { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.hint strong { display: block; color: var(--red); }
 
-/* 宫格样式 */
-.gong {
-    position: relative;
-    border-right: 1px solid #ccc;
-    border-bottom: 1px solid #ccc;
-    background-color: #fff;
-    padding: 0;
-    overflow: hidden;
-    aspect-ratio: 1/1;
+/* ---------- 按钮与输入 ---------- */
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button, .time-nav a {
+    min-height: 44px;
+    padding: 0 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 5px;
 }
-.gong:nth-child(3n) {
-    border-right: none;
-}
-.gong:nth-child(7), .gong:nth-child(8), .gong:nth-child(9) {
-    border-bottom: none;
-}
-
-/* 值符值使下划线标记 */
-.gong.zhifu .gong-jiuxing {
-    text-decoration: underline;
-    text-decoration-color: currentColor;
-    text-underline-offset: 3px;
-}
-
-.gong.zhishi .gong-bamen {
-    text-decoration: underline;
-    text-decoration-color: currentColor;
-    text-underline-offset: 3px;
-}
-
-/* 新的宫位布局 - 根据参考图 */
-.gong-content {
-    display: grid;
-    grid-template-columns: 1fr 2fr 1fr;
-    grid-template-rows: 1fr 1fr 1fr 1fr;
-    grid-template-areas:
-        "gong-dizhi  gong-bashen  gong-tianganfang"
-        "gong-roles gong-jiuxing gong-jigan"
-        "gong-roles gong-bamen gong-tiangan"
-        "gong-gongname gong-number gong-dipan";
-    height: 100%;
+button:hover, .time-nav a:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: var(--head); }
+label { display: block; font-size: 14px; color: var(--muted); }
+/* 字号不小于 16px，否则 iOS 聚焦时会放大页面 */
+input, select {
+    display: block;
     width: 100%;
-    position: relative;
-    padding: 4px;
-    gap: 0;
+    min-width: 0;
+    height: 44px;
+    margin-top: 4px;
+    padding: 0 10px;
+    font-size: 16px;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #a9b6b9;
+    border-radius: 5px;
+    -webkit-appearance: none;
+    appearance: none;
 }
+select { -webkit-appearance: auto; appearance: auto; }
 
-/* 地支(暗干) - 左上角灰色 */
-.gong-dizhi {
-    grid-area: gong-dizhi;
-    text-align: left;
-    font-size: 18px;
-    color: #aaa;
+/* ---------- 页头 ---------- */
+.site-head { background: var(--head); padding-top: env(safe-area-inset-top); }
+.site-head .wrap { display: flex; align-items: center; justify-content: space-between; }
+.brand { font: bold 20px/52px var(--serif); color: #fff; text-decoration: none; }
+.site-head nav { display: flex; }
+.site-head nav > * {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    min-height: 52px;
+    padding: 0 10px;
+    font-size: 15px;
+    color: #d5e2e4;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    text-decoration: none;
 }
+.site-head nav > *:hover, .site-head [aria-current] { color: #fff; box-shadow: inset 0 -3px #d99a3a; }
 
-/* 八神 - 中上位置 */
-.gong-bashen {
-    grid-area: gong-bashen;
-    text-align: center;
-    font-size: 18px;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+/* ---------- 所问之事 ---------- */
+.purposes { display: grid; grid-template-columns: repeat(4, 1fr); margin: 12px 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.purposes a { min-height: 44px; display: grid; place-items: center; color: var(--ink); text-decoration: none; }
+.purposes a:hover { background: #e4eced; }
+.purposes [aria-current] { background: var(--accent); color: #fff; font-weight: 600; }
+
+.ask { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+.ask .hint { grid-column: 1 / -1; }
+
+/* ---------- 布局 ---------- */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.reading { display: grid; gap: 12px; align-content: start; min-width: 0; }
+
+.level { display: inline-block; padding: 0 7px; font-size: 13px; line-height: 22px; font-weight: 600; color: #fff; border-radius: 3px; white-space: nowrap; }
+.lv-ji { background: var(--ji); }
+.lv-xiong { background: var(--xiong); }
+.lv-ping { background: var(--ping); }
+
+.verdict { display: flex; gap: 12px; align-items: center; }
+.verdict h1 { font: bold 20px/1.45 var(--serif); }
+.verdict .level { flex: none; font-size: 17px; line-height: 34px; padding: 0 10px; }
+
+/* ---------- 盘 ---------- */
+.board { padding: 12px; }
+.time-nav { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; }
+.time-nav a { display: grid; place-items: center; font-size: 14px; padding: 0 10px; text-decoration: none; }
+.time-nav button { font-weight: 600; padding: 0 4px; font-variant-numeric: tabular-nums; }
+.si-zhu { display: flex; justify-content: space-between; max-width: 340px; margin: 10px auto; font: bold 20px/1.4 var(--serif); }
+.si-zhu small { margin-left: 2px; font-family: inherit; }
+
+.pan-grid {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    max-width: 500px;
+    margin: 0 auto;
+    background: #93a3a7;
+    border: 1px solid #93a3a7;
 }
-
-/* 天干方位(标记区域) - 右上角，与天盘干地盘干垂直对齐 */
-.gong-tianganfang {
-    grid-area: gong-tianganfang;
-    text-align: center;
-    font-size: 18px;
-    color: #aaa;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 2px;
-}
-
-/* 八门 - 中间位置 */
-.gong-bamen {
-    grid-area: gong-bamen;
-    text-align: center;
-    font-size: 18px;
-    font-weight: bold;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-}
-
-.gong-bamen:empty {
-    display: none;
-}
-
-
-/* 九星 - 居中显示 */
-.gong-jiuxing {
-    grid-area: gong-jiuxing;
-    text-align: center;
-    font-size: 18px;
-    font-weight: bold;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+.gong {
+    display: grid;
+    grid-template-columns: 1fr 2.1fr 1fr;
+    grid-template-rows: repeat(4, 1fr);
+    grid-template-areas: "an shen flags" "marks xing ji" "marks men tian" "name name di";
+    place-items: center;
+    aspect-ratio: 1;
+    padding: 3px;
+    overflow: hidden;
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 16px;
+    font-size: clamp(14px, 4.5cqw, 21px);
+    line-height: 1.15;
     white-space: nowrap;
 }
+.gong:hover { background: #eef4f5; }
+.gong:focus-visible { outline-offset: -3px; }
+.gong.zhifu { box-shadow: inset 0 0 0 2px var(--red); }
+.gong.zhishi { box-shadow: inset 0 0 0 2px #2a6fb0; }
+.gong.zhifu.zhishi { box-shadow: inset 0 0 0 2px var(--red), inset 0 0 0 4px #2a6fb0; padding: 5px; }
+.gong > span { min-width: 0; }
+.an { grid-area: an; color: #7b8a8e; font-size: .85em; }
+.shen { grid-area: shen; }
+.flags { grid-area: flags; display: flex; gap: 1px; }
+.xing { grid-area: xing; }
+.men { grid-area: men; }
+.ji { grid-area: ji; font-size: .8em; align-self: end; }
+.tian { grid-area: tian; }
+.di { grid-area: di; }
+.name { grid-area: name; justify-self: start; padding-left: 3px; font-size: .75em; color: var(--muted); }
+.shen, .xing, .men, .tian, .di { font-weight: 600; }
+.marks { grid-area: marks; display: grid; gap: 2px; }
+.marks b, .legend b { padding: 0 3px; font-size: 12px; line-height: 17px; font-weight: 600; color: #fff; background: var(--accent); border-radius: 2px; }
+.flags i { width: 17px; font-size: 12px; line-height: 17px; font-style: normal; text-align: center; color: #3d3000; background: #f3d24b; border-radius: 2px; }
+.flags .ma { color: #fff; background: var(--ji); }
 
+/* 五行色，在白底上对比度均不低于 4.5 */
+.wx-mu { color: #28793a; }
+.wx-huo { color: #c62d27; }
+.wx-tu { color: #77502c; }
+.wx-jin { color: #a85f00; }
+.wx-shui { color: #1c63b3; }
 
-/* 宫位名 - 左下角 */
-.gong-gongname {
-    grid-area: gong-gongname;
-    text-align: left;
-    font-size: 18px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-start;
-    padding-bottom: 2px;
-}
+.legend { max-width: 500px; margin: 8px auto 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; max-width: 500px; margin: 12px auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+.facts dt { color: var(--muted); }
+.copy { display: block; width: 100%; max-width: 500px; margin: 0 auto; }
 
-/* 宫位数字 - 中下位置 */
-.gong-number {
-    grid-area: gong-number;
-    text-align: center;
-    font-size: 18px;
-    color: #000;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-bottom: 2px;
-}
+/* ---------- 解说 ---------- */
+.reading h2, dialog h2 { font: bold 18px/1.5 var(--serif); margin-bottom: 8px; }
+.reading ul + h2 { margin-top: 18px; }
+.reading ul, dialog ul { padding-left: 20px; }
+.reading li + li, dialog li + li { margin-top: 6px; }
+.steps { list-style: none; }
+.steps li { padding-left: 14px; border-left: 3px solid var(--line); }
+.steps li + li { margin-top: 18px; }
+.steps h3 { font-size: 16px; color: var(--accent); }
+.steps p { margin-top: 5px; }
+.steps small { display: block; line-height: 1.5; }
 
-/* 天干 - 右侧位置，与八门水平对齐 */
-.gong-tiangan {
-    grid-area: gong-tiangan;
-    font-size: 18px;
-    font-weight: bold;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-}
+.reading .roles { list-style: none; padding: 0; }
+.roles li + li { margin: 0; border-top: 1px solid var(--line); }
+.roles a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: center; min-height: 52px; padding: 6px 0; color: var(--ink); text-decoration: none; }
+.roles a:hover { color: var(--accent); }
+.roles a span:nth-child(2) { grid-row: 2; font-size: 14px; color: var(--muted); }
+.roles .level { grid-column: 2; grid-row: 1 / 3; }
 
+summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "展开"; font-size: 14px; font-weight: normal; color: var(--accent); }
+details[open] > summary::after { content: "收起"; }
+details.card { padding-top: 4px; padding-bottom: 4px; }
+details.card[open] { padding-bottom: 16px; }
+.reading .geju { list-style: none; padding: 0; }
+.geju .level { margin-right: 6px; }
+.gong-detail + .gong-detail { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.gong-detail h3 { font-size: 17px; }
+.elements { margin-bottom: 6px; font-size: 14px; color: var(--muted); }
 
+footer { padding: 20px 0 calc(24px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--muted); }
 
-/* 地盘干 - 右下角 */
-.gong-dipan {
-    grid-area: gong-dipan;
-    font-size: 18px;
-    font-weight: bold;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    padding-bottom: 2px;
-}
-
-/* 特殊元素样式 */
-.circle-mark {
-    display: inline-block;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    text-align: center;
-    line-height: 22px;
-    color: black;
-    font-weight: bold;
-    font-size: 12px;
-    margin-left: 0;
-}
-
-.yellow-circle {
-    background-color: #FFEB3B; /* 黄色圆形标记 */
-}
-
-.green-circle {
-    background-color: #4CAF50; /* 绿色圆形标记 - 马星 */
-    color: white;
-}
-
-/* 面板样式 */
-.panel {
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    margin-bottom: 20px;
-}
-
-.panel-heading {
-    font-weight: bold;
-}
-
-.panel-body {
-    color: #333;
-}
-
-/* 底部样式 */
-.footer {
-    bottom: 0;
+/* ---------- 弹窗：手机上贴底，方便单手关闭 ---------- */
+dialog {
     width: 100%;
-    height: 50px;
-    background-color: #f5f5f5;
-    padding-top: 15px;
-    text-align: center;
-    border-top: 1px solid #e7e7e7;
+    max-width: 100%;
+    max-height: 85vh;
+    max-height: 85dvh;
+    margin: auto 0 0;
+    padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    color: var(--ink);
+    border: 0;
+    border-radius: 10px 10px 0 0;
+    overscroll-behavior: contain;
 }
+dialog::backdrop { background: rgba(12, 28, 33, .55); }
+dialog form[method="dialog"] { position: sticky; bottom: 0; margin-top: 16px; }
+dialog form[method="dialog"] button { width: 100%; box-shadow: 0 0 0 8px #fff; }
+dialog h3 { margin-top: 12px; }
+dialog label { margin-bottom: 12px; }
+dialog .hint { margin: -6px 0 12px; }
+.dialog-body .gong-detail h3 { margin-top: 0; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 
-/* 五行属性颜色 */
-.wuxing-mu { color: #4CAF50 !important; }    /* 木-绿色 */
-.wuxing-huo { color: #F44336 !important; }   /* 火-红色 */
-.wuxing-tu { color: #996633 !important; }    /* 土-褐土色 */
-.wuxing-jin { color: #FF8109 !important; }   /* 金-橙金色 */
-.wuxing-shui { color: #2196F3 !important; }  /* 水-蓝色 */
-/* 复制结果轻提示：固定定位，不参与文档流，点击时不会挤动页面 */
-/* 注意类名前缀 qm-，避开 bootstrap 的 .show/.in/.fade 等工具类 */
-.qm-toast {
+#toast {
     position: fixed;
     left: 50%;
-    bottom: 32px;
-    z-index: 2000;
+    bottom: calc(28px + env(safe-area-inset-bottom));
     max-width: 90vw;
-    padding: 10px 20px;
-    border-radius: 4px;
+    padding: 10px 18px;
     color: #fff;
-    font-size: 14px;
-    line-height: 1.5;
-    background-color: rgba(51, 51, 51, .92);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+    background: var(--ji);
+    border-radius: 5px;
     opacity: 0;
-    transform: translate(-50%, 12px);
-    transition: opacity .25s, transform .25s;
+    transform: translate(-50%, 10px);
+    transition: opacity .2s, transform .2s;
     pointer-events: none;
 }
-.qm-toast-visible {
-    opacity: 1;
-    transform: translate(-50%, 0);
-}
-.qm-toast-ok {
-    background-color: rgba(76, 174, 76, .95);
-}
-.qm-toast-err {
-    background-color: rgba(201, 48, 44, .95);
-}
+#toast.error { background: var(--xiong); }
+#toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- 页面布局 ---------- */
-.pan-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 12px 0;
+/* ---------- 平板与电脑 ---------- */
+@media (min-width: 600px) {
+    .purposes { grid-template-columns: repeat(8, 1fr); }
+    .ask { grid-template-columns: 180px 180px auto 1fr; }
+    .ask .hint { grid-column: auto; padding-left: 8px; align-self: center; }
+    dialog { width: 480px; margin: auto; border-radius: 8px; padding: 22px; }
+    .card { padding: 20px; }
 }
-.purpose-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 4px;
+@media (min-width: 900px) {
+    .wrap { padding-left: 24px; padding-right: 24px; }
+    .layout { grid-template-columns: minmax(0, 480px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; }
+    .board { grid-row: 1 / 3; grid-column: 1; align-self: start; position: sticky; top: 12px; }
+    .reading { gap: 16px; }
+    .verdict h1 { font-size: 23px; }
 }
-.purpose-tabs strong { margin-right: 6px; }
-.purpose-tabs a {
-    padding: 5px 9px;
-    color: #333;
-    border-bottom: 2px solid transparent;
+/* 屏幕不够高时不吸顶，免得盘的下半截看不到 */
+@media (min-width: 900px) and (max-height: 860px) { .board { position: static; } }
+@media (max-width: 360px) {
+    .site-head nav > * { padding: 0 7px; font-size: 14px; }
+    .board { padding: 8px; }
 }
-.purpose-tabs a:hover { text-decoration: none; border-color: #bbb; }
-.purpose-tabs a.active { font-weight: bold; color: #23527c; border-color: #337ab7; }
-
-.basic-info {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 4px 12px;
-    max-width: 480px;
-    margin: 0 auto 12px;
-}
-.basic-info dt { color: #666; font-weight: normal; }
-.basic-info dd { margin: 0; }
-.si-zhu { font-weight: bold; }
-
-a.gong, a.gong:hover, a.gong:focus { color: inherit; text-decoration: none; }
-a.gong:hover, a.gong:focus { background-color: #f3f7fb; }
-.gong-roles {
-    grid-area: gong-roles;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 2px;
-}
-.gong-roles span {
-    padding: 0 3px;
-    font-size: 12px;
-    line-height: 17px;
-    color: #fff;
-    background-color: #337ab7;
-    border-radius: 2px;
-}
-.gong-jigan {
-    grid-area: gong-jigan;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    font-size: 14px;
-}
-.pan-legend { max-width: 480px; margin: 10px auto 0; color: #666; font-size: 12px; }
-
-.verdict-title { margin: 4px 0 14px; font-size: 20px; line-height: 1.5; }
-.verdict h3 { margin: 14px 0 6px; font-size: 15px; font-weight: bold; }
-.verdict ul, .geju-list { padding-left: 18px; }
-.verdict li, .geju-list li { margin-bottom: 5px; line-height: 1.6; }
-
-.gong-details {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px 28px;
-}
-/* Bootstrap 的清浮动伪元素会占掉一个网格单元 */
-.gong-details::before, .gong-details::after { display: none; }
-/* 顶部导航固定，锚点定位时让出高度 */
-.gong-detail { scroll-margin-top: 64px; }
-.gong-detail:target h4 { background-color: #fff3cd; }
-.gong-detail h4 { margin: 0 0 6px; padding: 3px 0; }
-.gong-detail ul { padding-left: 18px; margin: 0; }
-.gong-detail li { line-height: 1.6; }
-.gong-elements { margin-bottom: 4px; color: #555; }
-.factor-ji::marker { color: #3c8c40; }
-.factor-xiong::marker { color: #d32f2f; }
-
-@media (max-width: 480px) {
-    .gong-details { grid-template-columns: 1fr; }
-    .qimen-pan { padding: 8px; }
-    .gong-content > div { font-size: 16px; }
-    .gong-content > .gong-jigan { font-size: 13px; }
-}
-
-.step-list { padding-left: 20px; }
-.step-list > li { margin-bottom: 10px; }
-.step-list ul { padding-left: 18px; }
-.step-basis { display: block; color: #666; font-size: 12px; }
-.birth-hint { margin-bottom: 10px; }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+@media print { .site-head, .ask, .purposes, .copy, .time-nav { display: none; } }

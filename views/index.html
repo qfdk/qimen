@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
+<%
+const an = qimen.analysis;
+const level = l => l.endsWith('ji') ? 'lv-ji' : l.endsWith('xiong') ? 'lv-xiong' : 'lv-ping';
+const JX = { ji: '吉', xiong: '凶', ping: '平' };
+const gongText = g => constants.JIU_GONG[g].name + constants.JIU_GONG[g].cn + '宫';
+const [panDate, panTime] = qimen.basicInfo.date.split(' ');
+const { self, other } = qimen.nianMing;
+const { purpose, juMethod, jiMethod } = qimen.basicInfo;
+%>
 <head>
     <meta charset="utf-8">
     <script>
@@ -22,279 +30,193 @@
             } catch (e) {}
         })();
     </script>
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#17343d">
     <title>奇门遁甲排盘系统</title>
-
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="css/bootstrap.min.css">
-    <link rel="stylesheet" href="css/style-new.css">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/style-new.css">
 </head>
 
 <body>
-    <nav class="navbar navbar-inverse navbar-fixed-top" role="navigation">
-        <div class="navbar-header">
-            <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-ex1-collapse">
-                <span class="sr-only">切换导航</span>
-                <span class="icon-bar"></span>
-                <span class="icon-bar"></span>
-                <span class="icon-bar"></span>
-            </button>
-            <a class="navbar-brand" href="#">奇门遁甲排盘系统</a>
+    <header class="site-head">
+        <div class="wrap">
+            <a class="brand" href="/">奇门遁甲</a>
+            <nav>
+                <a href="<%= link({ now: true }) %>"<%- isRealtime ? ' aria-current="page"' : '' %>>此刻起局</a>
+                <button type="button" data-open="timeDialog">选时间</button>
+                <button type="button" data-open="helpDialog">说明</button>
+            </nav>
         </div>
+    </header>
 
-        <div class="collapse navbar-collapse navbar-ex1-collapse">
-            <ul class="nav navbar-nav">
-                <li class="<%= isRealtime ? 'active' : '' %>">
-                    <a href="/">实时排盘</a>
-                </li>
-                <li>
-                    <a href="#" data-toggle="modal" data-target="#customPanModal">自定义排盘</a>
-                </li>
-                <li>
-                    <a href="#" data-toggle="modal" data-target="#helpModal">使用说明</a>
-                </li>
-            </ul>
-        </div>
-    </nav>
+    <main class="wrap">
+        <nav class="purposes" aria-label="所问之事">
+            <% purposes.forEach(p => { %><a href="<%= link({ purpose: p }) %>"<%- p === purpose ? ' aria-current="true"' : '' %>><%= p %></a><% }) %>
+        </nav>
 
-    <%
-    const an = qimen.analysis;
-    const JX = { ji: ['success', '吉'], xiong: ['danger', '凶'], ping: ['default', '平'] };
-    const levelLabel = level => level.endsWith('_ji') ? 'success' : level.endsWith('xiong') ? 'danger' : 'default';
-    const gongText = g => qimen.jiuGongAnalysis[g].gongName + constants.JIU_GONG[g].cn + '宫';
-    const [panDate, panTime] = qimen.basicInfo.date.split(' ');
-    %>
-    <div class="container">
-        <div class="pan-toolbar">
-            <div class="purpose-tabs">
-                <strong>所问之事</strong>
-                <% purposes.forEach(p => { %>
-                <a href="<%= link({ purpose: p }) %>" class="<%= p === qimen.basicInfo.purpose ? 'active' : '' %>"><%= p %></a>
-                <% }) %>
-            </div>
-            <div class="time-nav">
-                <a class="btn btn-default btn-sm" href="<%= link({ shiftHours: -2 }) %>">上一时辰</a>
-                <a class="btn btn-default btn-sm" href="<%= link({ shiftHours: 2 }) %>">下一时辰</a>
-                <button type="button" class="btn btn-success btn-sm" id="copyPanBtn">复制排盘结果</button>
-            </div>
-        </div>
+        <form class="ask" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
+            <% if (!isRealtime) { %>
+            <input type="hidden" name="date" value="<%= panDate %>">
+            <input type="hidden" name="time" value="<%= panTime.slice(0, 5) %>">
+            <% } %>
+            <input type="hidden" name="purpose" value="<%= purpose %>">
+            <input type="hidden" name="ju" value="<%= juMethod %>">
+            <input type="hidden" name="ji" value="<%= jiMethod %>">
+            <label>你的出生年
+                <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="如 1988" value="<%= self ? self.year : '' %>">
+            </label>
+            <label><%= purpose === '健康' ? '病人的出生年' : '对方的出生年' %>
+                <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="选填" value="<%= other ? other.year : '' %>">
+            </label>
+            <button type="submit" class="primary">解盘</button>
+            <p class="hint"><% if (!self && !other) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。</p>
+        </form>
 
-        <div class="row">
-            <div class="col-md-6">
-                <div class="qimen-pan">
-                    <dl class="basic-info">
-                        <dt>公历</dt><dd><%= panDate %> <%= panTime.slice(0, 5) %></dd>
-                        <dt>农历</dt><dd><%= qimen.basicInfo.lunarDate %></dd>
-                        <dt>四柱</dt><dd class="si-zhu"><%= qimen.siZhu.year %>年 <%= qimen.siZhu.month %>月 <%= qimen.siZhu.day %>日 <%= qimen.siZhu.time %>时</dd>
-                        <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
-                        <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，日柱<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
-                        <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
-                    </dl>
-                    <div class="pan-grid">
-                        <% ['4', '9', '2', '3', '5', '7', '8', '1', '6'].forEach(g => { %>
-                        <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
-                        <% }) %>
-                    </div>
-                    <p class="pan-legend"><% if (an.roles.some(r => r.key === 'self')) { %>“人”为你，<% } %><% if (an.roles.some(r => r.key === 'other')) { %>“对”为对方或当事人，<% } %>“用”为用神。带下划线的是值符星和值使门。点宫格可看详解。</p>
+        <div class="layout">
+            <section class="card verdict" aria-label="总断">
+                <span class="level <%= level(an.overallJiXiong) %>"><%= an.overallJiXiongText %></span>
+                <h1><%= an.summary %></h1>
+            </section>
+
+            <section class="card board" aria-label="奇门盘">
+                <div class="time-nav">
+                    <a href="<%= link({ shiftHours: -2 }) %>" aria-label="上一时辰">上一时辰</a>
+                    <button type="button" data-open="timeDialog"><%= panDate %> <%= panTime.slice(0, 5) %></button>
+                    <a href="<%= link({ shiftHours: 2 }) %>" aria-label="下一时辰">下一时辰</a>
                 </div>
-            </div>
-
-            <div class="col-md-6">
-                <div class="panel panel-default verdict">
-                    <div class="panel-body">
-                        <% if (!qimen.nianMing.self) { %>
-                        <p class="birth-hint">填上出生年，才能看出盘中哪一宫是你。<a href="#" data-toggle="modal" data-target="#customPanModal">去填写</a></p>
-                        <% } %>
-                        <h2 class="verdict-title">
-                            <span class="label label-<%= levelLabel(an.overallJiXiong) %>"><%= an.overallJiXiongText %></span>
-                            <%= an.summary %>
-                        </h2>
-
-                        <table class="table table-condensed role-table">
-                            <thead><tr><th>看什么</th><th>落在</th><th>状态</th></tr></thead>
-                            <tbody>
-                            <% an.roles.forEach(r => { %>
-                                <tr>
-                                    <td><%= r.label %></td>
-                                    <td><a href="#gong-<%= r.gong %>"><%= gongText(r.gong) %></a> <%= r.direction %></td>
-                                    <td><span class="label label-<%= levelLabel(r.jiXiong) %>"><%= r.jiXiongText %></span><%= r.kongWang ? ' 空亡' : '' %></td>
-                                </tr>
-                            <% }) %>
-                            </tbody>
-                        </table>
-
-                        <% if (an.steps) { %>
-                        <h3>推演过程</h3>
-                        <ol class="step-list">
-                            <% an.steps.forEach(s => { %>
-                            <li><strong><%= s.title %></strong>
-                                <ul><% s.lines.forEach(l => { %><li><%= l.text %><% if (l.basis) { %><span class="step-basis"><%= l.basis %></span><% } %></li><% }) %></ul>
-                            </li>
-                            <% }) %>
-                        </ol>
-
-                        <% } %>
-                        <% if (an.relations.length) { %>
-                        <h3>生克关系</h3>
-                        <ul>
-                            <% an.relations.forEach(r => { %>
-                            <li><span class="label label-<%= JX[r.jiXiong][0] %>"><%= JX[r.jiXiong][1] %></span> <%= r.text %></li>
-                            <% }) %>
-                        </ul>
-
-                        <% } %>
-                        <% if (an.timing.length) { %>
-                        <h3>快慢与应期</h3>
-                        <ul><% an.timing.forEach(t => { %><li><%= t %></li><% }) %></ul>
-
-                        <% } %>
-                        <h3>建议</h3>
-                        <ul><% an.suggestions.forEach(t => { %><li><%= t %></li><% }) %></ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="panel panel-default">
-            <div class="panel-heading"><h3 class="panel-title">格局</h3></div>
-            <div class="panel-body">
-                <% if (qimen.geju.length) { %>
-                <ul class="geju-list">
-                    <% qimen.geju.forEach(x => { %>
-                    <li><span class="label label-<%= JX[x.jiXiong][0] %>"><%= JX[x.jiXiong][1] %></span> <strong><%= x.name %></strong>：<%= x.explain %></li>
+                <p class="si-zhu"><% [['年', 'year'], ['月', 'month'], ['日', 'day'], ['时', 'time']].forEach(([label, key]) => { %><span><%= qimen.siZhu[key] %><small><%= label %></small></span><% }) %></p>
+                <div class="pan-grid">
+                    <% ['4', '9', '2', '3', '5', '7', '8', '1', '6'].forEach(g => { %>
+                    <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
                     <% }) %>
-                </ul>
-                <% } else { %>
-                <p>本盘没有显著格局。</p>
-                <% } %>
-            </div>
-        </div>
+                </div>
+                <p class="legend"><% if (self) { %><b>人</b>是你，<% } %><% if (other) { %><b>对</b>是<%= purpose === '健康' ? '病人' : '对方' %>，<% } %><b>用</b>是要看的事。红框为值符，蓝框为值使。点任一宫看详解。</p>
+                <dl class="facts">
+                    <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
+                    <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
+                    <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，日柱<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
+                    <dt>农历</dt><dd><%= qimen.basicInfo.lunarDate %></dd>
+                </dl>
+                <button type="button" class="copy" id="copyPanBtn">复制排盘与解说</button>
+            </section>
 
-        <div class="panel panel-default">
-            <div class="panel-heading"><h3 class="panel-title">九宫详解</h3></div>
-            <div class="panel-body gong-details">
-                <% Object.values(qimen.jiuGongAnalysis).forEach(a => { %>
-                <section id="gong-<%= a.gongNumber %>" class="gong-detail">
-                    <h4><%= gongText(a.gongNumber) %> <small><%= a.direction %></small>
-                        <span class="label label-<%= levelLabel(a.jiXiong) %>"><%= a.jiXiongText %></span></h4>
-                    <p class="gong-elements"><%= [a.shen, a.xing, a.men].filter(Boolean).join(' ') %>
-                        天盘<%= a.tianGan %><%= a.jiGan %> 地盘<%= a.diGan %> 暗干<%= a.anGan %></p>
-                    <% if (a.factors.length) { %>
-                    <ul>
-                        <% a.factors.forEach(f => { %>
-                        <li class="<%= f.score > 0 ? 'factor-ji' : f.score < 0 ? 'factor-xiong' : '' %>"><%= f.text %></li>
+            <div class="reading">
+                <% if (an.steps) { %>
+                <section class="card">
+                    <h2>推演过程</h2>
+                    <ol class="steps">
+                        <% an.steps.forEach(s => { %>
+                        <li>
+                            <h3><%= s.title %></h3>
+                            <% s.lines.forEach(l => { %><p><%= l.text %><% if (l.basis) { %> <small><%= l.basis %></small><% } %></p><% }) %>
+                        </li>
                         <% }) %>
-                        <% if (a.kongWang) { %><li>本宫空亡，吉凶都减半</li><% } %>
-                        <% if (a.yiMa) { %><li>驿马临宫，主变动、来得快</li><% } %>
-                    </ul>
-                    <% } else { %>
-                    <p><%= a.explain %></p>
+                    </ol>
+                </section>
+                <% } %>
+
+                <section class="card">
+                    <h2>怎么办</h2>
+                    <ul><% an.suggestions.forEach(t => { %><li><%= t %></li><% }) %></ul>
+                    <% if (an.timing.length) { %>
+                    <h2>快慢与时间</h2>
+                    <ul><% an.timing.forEach(t => { %><li><%= t %></li><% }) %></ul>
                     <% } %>
                 </section>
-                <% }) %>
-            </div>
-        </div>
-    </div>
 
-    <!-- 自定义排盘模态框 -->
-    <div class="modal fade" id="customPanModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog" role="document">
-            <form class="modal-content" id="customPanForm" action="/custom" method="get">
-                <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="关闭"><span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title">自定义排盘</h4>
-                </div>
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="date">日期</label>
-                        <input type="date" class="form-control" id="date" name="date" min="1600-01-01" value="<%= panDate %>" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="time">当地时间</label>
-                        <input type="time" class="form-control" id="time" name="time" value="<%= panTime.slice(0, 5) %>" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="purpose">所问之事</label>
-                        <select class="form-control" id="purpose" name="purpose">
-                            <% purposes.forEach(p => { %><option<%= p === qimen.basicInfo.purpose ? ' selected' : '' %>><%= p %></option><% }) %>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="birth">你的出生年</label>
-                        <input type="number" class="form-control" id="birth" name="birth" min="1800" max="2099" value="<%= qimen.nianMing.self ? qimen.nianMing.self.year : '' %>">
-                        <p class="help-block">公历年份。立春（2 月 4 日前后）以前出生的，填上一年。</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="other">对方或当事人的出生年（选填）</label>
-                        <input type="number" class="form-control" id="other" name="other" min="1800" max="2099" value="<%= qimen.nianMing.other ? qimen.nianMing.other.year : '' %>">
-                        <p class="help-block">问感情、合作填对方；替人问病填病人。</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="ju">定局方法</label>
-                        <select class="form-control" id="ju" name="ju">
-                            <% juMethods.forEach(m => { %><option value="<%= m %>"<%= m === qimen.basicInfo.juMethod ? ' selected' : '' %>><%= m %>法</option><% }) %>
-                        </select>
-                        <p class="help-block">茅山法交节即用上元，每满六十时辰换一元；拆补法、置闰法以符头定三元。</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="ji">中五寄宫</label>
-                        <select class="form-control" id="ji" name="ji">
-                            <% jiMethods.forEach(m => { %><option value="<%= m %>"<%= m === qimen.basicInfo.jiMethod ? ' selected' : '' %>><%= m === '阴阳' ? '阳遁寄艮，阴遁寄坤' : '一律寄坤' %></option><% }) %>
-                        </select>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
-                    <button type="submit" class="btn btn-primary">排盘</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 使用说明模态框 -->
-    <div class="modal fade" id="helpModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title">奇门遁甲使用说明</h4>
-                </div>
-                <div class="modal-body">
-                    <h4>怎么看这张盘</h4>
-                    <p>先选“所问之事”，以心里起念要问的那个时辰起局。右侧列出要看的宫位与断语，点宫格可看该宫详解。</p>
-
-                    <h4>基本要素</h4>
-                    <ul>
-                        <li><strong>三奇六仪：</strong>乙、丙、丁为三奇，戊、己、庚、辛、壬、癸为六仪，甲遁于六仪之下。</li>
-                        <li><strong>八门：</strong>主人事。休、生、开为吉，景为平，伤、杜、死、惊为凶。</li>
-                        <li><strong>九星：</strong>主天时。天辅、天冲、天任、天禽、天心为吉，天英、天柱小凶，天蓬、天芮大凶。</li>
-                        <li><strong>八神：</strong>值符、太阴、六合、九地、九天为吉，腾蛇、白虎、玄武为凶。</li>
-                        <li><strong>中五宫：</strong>阳遁寄艮八宫，天禽与天任同行；阴遁寄坤二宫，天禽与天芮同行。中五之干随之转动，盘中以小字标出。</li>
+                <section class="card">
+                    <h2>看的是哪几宫</h2>
+                    <p class="hint">这里标的是各宫自身的状态。总断还要看宫与宫的关系，所以两者可能不同。</p>
+                    <ul class="roles">
+                        <% an.roles.forEach(r => { %>
+                        <li><a href="#gong-<%= r.gong %>">
+                            <span><%= r.label %></span>
+                            <span><%= gongText(r.gong) %> <%= r.direction %><%= r.kongWang ? '，空亡' : '' %></span>
+                            <span class="level <%= level(r.jiXiong) %>"><%= r.jiXiongText %></span>
+                        </a></li>
+                        <% }) %>
                     </ul>
+                </section>
 
-                    <h4>本站规则</h4>
-                    <p>时家转盘奇门。年、月以交节时刻换柱，日以 23 点换柱。默认茅山法定局、中五阴阳分寄，可改用拆补法、置闰法或一律寄坤。结论由固定规则算出，每条都列有依据，供学习和复盘参考，不能替代医疗、法律或投资方面的专业意见。</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">关闭</button>
-                </div>
+                <details class="card">
+                    <summary>全盘格局（<%= qimen.geju.length %>）</summary>
+                    <% if (qimen.geju.length) { %>
+                    <ul class="geju"><% qimen.geju.forEach(x => { %><li><span class="level <%= level(x.jiXiong) %>"><%= JX[x.jiXiong] %></span><strong><%= x.name %></strong>：<%= x.explain %></li><% }) %></ul>
+                    <% } else { %><p>本盘没有显著格局。</p><% } %>
+                </details>
+
+                <details class="card" id="allGong">
+                    <summary>九宫详解</summary>
+                    <% Object.values(qimen.jiuGongAnalysis).forEach(a => { %>
+                    <section id="gong-<%= a.gongNumber %>" class="gong-detail">
+                        <h3><%= gongText(a.gongNumber) %> <small><%= a.direction %></small> <span class="level <%= level(a.jiXiong) %>"><%= a.jiXiongText %></span></h3>
+                        <p class="elements"><%= [a.shen, a.xing, a.men].filter(Boolean).join('，') %><%= a.men ? '。' : '' %>天盘<%= a.tianGan %><%= a.jiGan %>，地盘<%= a.diGan %>，暗干<%= a.anGan %></p>
+                        <% if (a.factors.length) { %>
+                        <ul>
+                            <% a.factors.forEach(f => { %><li><%= f.text %></li><% }) %>
+                            <% if (a.kongWang) { %><li>本宫空亡，吉凶都落不实</li><% } %>
+                            <% if (a.yiMa) { %><li>驿马临宫，主变动、来得快</li><% } %>
+                        </ul>
+                        <% } else { %><p><%= a.explain %></p><% } %>
+                    </section>
+                    <% }) %>
+                </details>
             </div>
         </div>
-    </div>
 
-    <footer class="footer">
-        <div class="container">
-            <p class="text-muted">奇门遁甲排盘系统 </p>
+        <footer>结论由固定规则算出，供学习和复盘参考，不能替代医疗、法律或投资方面的专业意见。</footer>
+    </main>
+
+    <dialog id="gongDialog" aria-label="宫位详解">
+        <div class="dialog-body"></div>
+        <form method="dialog"><button class="primary">关闭</button></form>
+    </dialog>
+
+    <dialog id="timeDialog" aria-labelledby="timeTitle">
+        <form action="/custom" method="get">
+            <h2 id="timeTitle">选时间起局</h2>
+            <input type="hidden" name="purpose" value="<%= purpose %>">
+            <input type="hidden" name="birth" value="<%= self ? self.year : '' %>">
+            <input type="hidden" name="other" value="<%= other ? other.year : '' %>">
+            <label>日期<input type="date" name="date" min="1600-01-01" max="9999-12-31" value="<%= panDate %>" required></label>
+            <label>当地时间<input type="time" name="time" value="<%= panTime.slice(0, 5) %>" required></label>
+            <details>
+                <summary>排盘方法</summary>
+                <label>定局
+                    <select name="ju"><% juMethods.forEach(m => { %><option value="<%= m %>"<%= m === juMethod ? ' selected' : '' %>><%= m %>法</option><% }) %></select>
+                </label>
+                <p class="hint">茅山法交节即用上元，每满六十时辰换一元；拆补法、置闰法以符头定三元。</p>
+                <label>中五寄宫
+                    <select name="ji"><% jiMethods.forEach(m => { %><option value="<%= m %>"<%= m === jiMethod ? ' selected' : '' %>><%= m === '阴阳' ? '阳遁寄艮，阴遁寄坤' : '一律寄坤' %></option><% }) %></select>
+                </label>
+            </details>
+            <div class="actions">
+                <button type="button" data-close>取消</button>
+                <button type="submit" class="primary">起局</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="helpDialog" aria-labelledby="helpTitle">
+        <div class="dialog-body">
+            <h2 id="helpTitle">使用说明</h2>
+            <p>心里起了念头要问一件事，就用那个时辰起局。选好所问之事，填上出生年，再点“解盘”。问感情、合作填上对方的出生年，替人问病填病人的。</p>
+            <h3>盘上的字</h3>
+            <ul>
+                <li><strong>三奇六仪：</strong>乙、丙、丁为三奇，戊、己、庚、辛、壬、癸为六仪，甲遁于六仪之下。</li>
+                <li><strong>八门：</strong>主人事。休、生、开为吉，景为平，伤、杜、死、惊为凶。</li>
+                <li><strong>九星：</strong>主天时。辅、冲、任、禽、心为吉，英、柱小凶，蓬、芮大凶。</li>
+                <li><strong>八神：</strong>值符、太阴、六合、九地、九天为吉，腾蛇、白虎、玄武为凶。</li>
+                <li><strong>中五宫：</strong>阳遁寄艮八宫，天禽与天任同行；阴遁寄坤二宫，天禽与天芮同行。中五之干随之转动，盘中以小字标出。</li>
+            </ul>
+            <h3>本站规则</h3>
+            <p>时家转盘奇门。年、月以交节时刻换柱，日以 23 点换柱。默认茅山法定局、中五阴阳分寄，可在“选时间”里改用其他方法。</p>
         </div>
-    </footer>
+        <form method="dialog"><button class="primary">关闭</button></form>
+    </dialog>
 
-    <!-- jQuery -->
-    <script src="js/jquery.min.js"></script>
-    <!-- Bootstrap JavaScript -->
-    <script src="js/bootstrap.min.js"></script>
     <script>window.QIMEN_PAN_DATA = <%- JSON.stringify(qimen).replace(/</g, '\\u003c') %>;</script>
-    <script src="js/app.js"></script>
+    <script src="/js/app.js"></script>
 </body>
 
 </html>

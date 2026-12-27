@@ -57,12 +57,15 @@ function panFromRequest(req) {
  */
 function linkBuilder(date, pan) {
     const pad = (n) => String(n).padStart(2, '0');
-    return ({shiftHours = 0, ...changes} = {}) => {
+    // now 为真时不带时间，回到此刻起局
+    return ({now = false, shiftHours = 0, ...changes} = {}) => {
         const d = new Date(date.getTime());
         d.setHours(d.getHours() + shiftHours);
         const query = new URLSearchParams({
-            date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-            time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+            ...(!now && {
+                date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+                time: `${pad(d.getHours())}:${pad(d.getMinutes())}`
+            }),
             purpose: pan.basicInfo.purpose,
             ju: pan.basicInfo.juMethod,
             ji: pan.basicInfo.jiMethod,
@@ -70,7 +73,7 @@ function linkBuilder(date, pan) {
             ...(pan.nianMing.other && {other: pan.nianMing.other.year}),
             ...changes
         });
-        return `/custom?${query}`;
+        return `${now ? '/' : '/custom'}?${query}`;
     };
 }
 

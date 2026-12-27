@@ -52,7 +52,7 @@ test('无效参数返回 400，不返回残缺的盘', async () => {
 });
 
 test('复制文本完整，含寄宫之干与解盘', () => {
-    const context = { $: () => ({ ready() {} }), document: {} };
+    const context = {};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), context);
     for (const purpose of qimen.PURPOSES) {
         const pan = qimen.calculate(new Date('2026-06-09T10:00:00'), { purpose, juMethod: '拆补', jiMethod: '坤二' });
@@ -61,4 +61,21 @@ test('复制文本完整，含寄宫之干与解盘', () => {
         assert.ok(text.includes('乙庚加壬'));
         assert.ok(text.includes(pan.analysis.summary));
     }
+});
+
+test('“此刻起局”保留所问之事与出生年，且不带时间', async () => {
+    const html = await (await fetch(`${base}/custom?date=2026-06-09&time=10:00&purpose=${encodeURIComponent('婚姻')}&birth=1988&other=1990`)).text();
+    const href = html.match(/<a href="([^"]+)"[^>]*>此刻起局/)[1].replace(/&(amp|#38);/g, '&');
+    const url = new URL(href, base);
+    assert.equal(url.pathname, '/');
+    assert.equal(url.searchParams.has('date'), false);
+    assert.deepEqual(['purpose', 'birth', 'other'].map(k => url.searchParams.get(k)), ['婚姻', '1988', '1990']);
+    assert.equal((await fetch(url)).status, 200);
+});
+
+test('页面引用的样式、脚本与图标都存在', async () => {
+    const html = await (await fetch(base)).text();
+    const files = [...html.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:css|js|ico))"/g)].map(m => m[1]);
+    assert.ok(files.length >= 3);
+    for (const file of files) assert.equal((await fetch(base + file)).status, 200, file);
 });

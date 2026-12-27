@@ -1,42 +1,62 @@
-$(document).ready(function() {
-    // 一键复制排盘结果
-    $('#copyPanBtn').on('click', function() {
-        var pan = window.QIMEN_PAN_DATA;
-        if (!pan) {
-            showToast('排盘数据尚未加载，无法复制', 'err');
+/* 页面交互：弹窗、宫位详解、复制 */
+if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', init);
+}
+
+function init() {
+    document.addEventListener('click', function(e) {
+        var opener = e.target.closest('[data-open]');
+        if (opener) return document.getElementById(opener.dataset.open).showModal();
+        if (e.target.closest('[data-close]')) return e.target.closest('dialog').close();
+        // 点弹窗以外的遮罩即关闭
+        if (e.target.tagName === 'DIALOG') {
+            var r = e.target.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close();
             return;
         }
-        var text = buildCopyText(pan);
-        copyText(text, function(ok) {
-            if (ok) {
-                showToast('已复制到剪贴板，可直接粘贴分享');
-            } else {
-                showToast('复制失败，请手动选择页面内容复制', 'err');
-            }
+        // 点宫格或角色，就地弹出该宫详解，不跳走
+        var link = e.target.closest('a[href^="#gong-"]');
+        if (link) {
+            e.preventDefault();
+            showGong(link.getAttribute('href').slice(1));
+        }
+    });
+
+    document.getElementById('copyPanBtn').addEventListener('click', function() {
+        copyText(buildCopyText(window.QIMEN_PAN_DATA), function(ok) {
+            showToast(ok ? '已复制，可直接粘贴分享' : '复制失败，请手动选择页面内容复制', !ok);
         });
     });
-});
+
+    // 手机上事类可横滑，让当前项露出来
+    var current = document.querySelector('.purposes [aria-current]');
+    if (current) current.parentNode.scrollLeft = current.offsetLeft - current.parentNode.clientWidth / 2 + current.offsetWidth / 2;
+}
+
+function showGong(id) {
+    var dialog = document.getElementById('gongDialog');
+    var copy = document.getElementById(id).cloneNode(true);
+    copy.removeAttribute('id');
+    dialog.querySelector('.dialog-body').replaceChildren(copy);
+    dialog.showModal();
+}
 
 var JIXIONG_CN = { ji: '吉', xiong: '凶', ping: '平' };
 
-/**
- * 轻提示：固定定位的浮层，不参与文档流，因此不会挤动页面布局
- */
+/** 轻提示：固定定位的浮层，不会挤动页面 */
 var toastTimer = null;
-function showToast(msg, type) {
-    var $toast = $('#qmToast');
-    if (!$toast.length) {
-        $toast = $('<div id="qmToast" class="qm-toast" role="status" aria-live="polite"></div>').appendTo('body');
+function showToast(msg, isError) {
+    var toast = document.getElementById('toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'toast';
+        toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
     }
-    $toast.text(msg)
-        .removeClass('qm-toast-ok qm-toast-err')
-        .addClass(type === 'err' ? 'qm-toast-err' : 'qm-toast-ok');
-    $toast[0].offsetWidth;  // 强制重排，连续点击时过渡动画才会重新播放
-    $toast.addClass('qm-toast-visible');
+    toast.textContent = msg;
+    toast.className = 'visible' + (isError ? ' error' : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function() {
-        $toast.removeClass('qm-toast-visible');
-    }, 2200);
+    toastTimer = setTimeout(function() { toast.className = isError ? 'error' : ''; }, 2200);
 }
 
 /**
@@ -155,7 +175,6 @@ function buildCopyText(pan) {
         L.push('■ ' + s.title);
         s.lines.forEach(function(l) { L.push('  - ' + l.text + (l.basis ? '〔' + l.basis + '〕' : '')); });
     });
-    if (an.relations.length) L.push('生克：' + an.relations.map(function(r) { return r.text; }).join('；'));
     if (an.timing.length) L.push('应期：' + an.timing.join('；'));
     an.suggestions.forEach(function(s, i) {
         L.push((i + 1) + '. ' + s);
