@@ -71,11 +71,13 @@ qimen/
 │   ├── bashen.js               # 八神
 │   ├── jieduan.js              # 盘面注释与格局
 │   ├── keying.js               # 十干克应表
+│   ├── pro.js                  # 专业模式登录
 │   ├── ganzhi.js               # 六十甲子工具
 │   ├── localtime.js            # 访客时区
 │   └── constants.js            # 常量定义
 ├── views/                      # 页面模板
 │   ├── index.html              # 主页面
+│   ├── askAi.ejs               # 复制盘面给 AI
 │   └── standardGongTemplate.ejs # 单宫模板
 ├── public/                     # 静态资源
 │   ├── css/                    # 样式

@@ -1,16 +1,19 @@
 'use strict';
 
-// 用一个假的外部断局模块，核对解盘只发给输对密码的人
+// 用一个假的外部断局模块，核对依据只发给输对密码的人
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qimen-pro-'));
 fs.writeFileSync(path.join(dir, 'index.js'), `module.exports = () => ({ PURPOSES: ['综合', '财运'], analyze() {
-    return { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '机密总断', suggestions: ['机密建议'],
+    const plain = { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '公开总断', suggestions: ['公开建议'],
+        steps: [{ title: '公开标题', lines: [{ text: '公开结论' }] }], timing: ['公开应期'] };
+    const full = { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '机密总断', suggestions: ['机密建议'],
         steps: [{ title: '第一步', lines: [{ text: '机密结论', basis: '机密依据' }] }], timing: ['机密应期'],
         roles: [{ key: 'yong', label: '机密用神', gong: '1', gongName: '坎', direction: '正北', jiXiong: 'ping', jiXiongText: '平' }],
         gongs: { 1: { jiXiong: 'ping', jiXiongText: '平', factors: [{ text: '机密判断', score: 0 }], explain: '机密判断' } } };
+    return process.env.TEST_NO_PLAIN ? full : Object.defineProperty(full, 'plain', { value: plain });
 } });`);
 process.env.QIMEN_CORE = dir;
 delete process.env.QIMEN_PASSWORD;
@@ -39,21 +42,30 @@ const api = async (cookie = '') => (await fetch(`${base}/api/qimen?date=2026-06-
 const enter = body => fetch(`${base}/pro`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ back: PAGE, ...body }) });
 const cookieOf = res => (res.headers.get('set-cookie') || '').split(';')[0];
 
-test('没设密码：解盘谁也看不到，也不显示入口', async () => {
+test('没设密码：依据谁也看不到，也不显示入口', async () => {
     const html = await page();
     assert.ok(html.includes('复制盘面给 AI') && !html.includes('机密') && !html.includes('专业模式'));
     assert.equal((await enter({ password: '' })).status, 404);
 });
 
-test('访客的页面、接口只有排盘，与没接断局模块时一样，伪造的 cookie 也不行', async () => {
+test('访客看得到结论，页面和接口都没有依据，伪造的 cookie 也不行', async () => {
     setPassword(PASSWORD);
     for (const cookie of ['', 'qmpro=1', `qmpro=${'0'.repeat(64)}`]) {
         const [html, json] = [await page(cookie), await api(cookie)];
         assert.ok(html.includes('复制盘面给 AI') && html.includes('专业模式'));
-        assert.equal(JSON.parse(json).analysis, null);
-        assert.ok(!/机密/.test(html + json), '泄露了解盘');
-        assert.ok(!html.includes('<b>用</b>'));
+        for (const word of ['公开总断', '公开结论', '公开建议', '公开应期']) assert.ok(html.includes(word) && json.includes(word), word);
+        assert.ok(!/机密/.test(html + json), '泄露了依据');
+        assert.ok(!/<b>用<\/b>|看的是哪几宫|推演过程/.test(html));
+        assert.equal(html.match(/id="copyPanBtn"/g).length, 1);
     }
+});
+
+test('断局模块没有备访客那一份时，访客只有排盘', async t => {
+    process.env.TEST_NO_PLAIN = '1';
+    t.after(() => delete process.env.TEST_NO_PLAIN);
+    const [html, json] = [await page(), await api()];
+    assert.equal(JSON.parse(json).analysis, null);
+    assert.ok(!/机密/.test(html + json) && html.includes('把这个盘交给 AI 来解'));
 });
 
 test('输对密码才看得到，改密码后旧登录失效，也能退出', async () => {

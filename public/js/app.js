@@ -105,7 +105,8 @@ function buildCopyText(pan, question) {
     var b = pan.basicInfo || {};
     var sz = pan.siZhu || {};
     var js = pan.juShu || {};
-    var an = pan.analysis;
+    // 访客的解盘不带所看的宫，复制时只给盘面，由 AI 自己断
+    var an = pan.analysis && pan.analysis.roles ? pan.analysis : null;
     var ga = pan.jiuGongAnalysis || {};
     var L = [];
 

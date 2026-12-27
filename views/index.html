@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <%
 const an = qimen.analysis;
+// 访客的解盘只有结论，没有依据和所看的宫
+const full = !!(an && an.roles);
 const level = l => l.endsWith('ji') ? 'lv-ji' : l.endsWith('xiong') ? 'lv-xiong' : 'lv-ping';
 const JX = { ji: '吉', xiong: '凶', ping: '平' };
 const gongText = g => constants.JIU_GONG[g].name + constants.JIU_GONG[g].cn + '宫';
@@ -89,14 +91,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
                 <h1><%= an.summary %></h1>
             </section>
             <% } else { %>
-            <section class="card ask-ai" aria-label="交给 AI 解盘">
-                <h1>把这个盘交给 AI 来解</h1>
-                <label>具体想问什么（选填）
-                    <textarea id="question" rows="3" maxlength="500" placeholder="如：下个月换工作合不合适"></textarea>
-                </label>
-                <button type="button" class="primary" id="copyPanBtn">复制盘面给 AI</button>
-                <p class="hint">复制后粘贴到你常用的 AI 对话里。写在这里的问题只留在你的浏览器，本站不会收到。</p>
-            </section>
+            <%- include('askAi.ejs', { tag: 'h1', title: '把这个盘交给 AI 来解' }) %>
             <% } %>
 
             <section class="card board" aria-label="奇门盘">
@@ -111,21 +106,21 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
                     <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
                     <% }) %>
                 </div>
-                <p class="legend"><% if (self) { %><b>人</b>是你<%= other || an ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= an ? '，' : '。' %><% } %><% if (an) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
+                <p class="legend"><% if (self) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
                 <dl class="facts">
                     <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
                     <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
                     <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，日柱<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
                     <dt>农历</dt><dd><%= qimen.basicInfo.lunarDate %></dd>
                 </dl>
-                <% if (an) { %><button type="button" class="copy" id="copyPanBtn">复制排盘与解说</button><% } %>
+                <% if (full) { %><button type="button" class="copy" id="copyPanBtn">复制排盘与解说</button><% } %>
             </section>
 
             <div class="reading">
                 <% if (an) { %>
                 <% if (an.steps) { %>
                 <section class="card">
-                    <h2>推演过程</h2>
+                    <h2><%= full ? '推演过程' : '解说' %></h2>
                     <ol class="steps">
                         <% an.steps.forEach(s => { %>
                         <li>
@@ -146,6 +141,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
                     <% } %>
                 </section>
 
+                <% if (full) { %>
                 <section class="card">
                     <h2>看的是哪几宫</h2>
                     <p class="hint">这里标的是各宫自身的状态。总断还要看宫与宫的关系，所以两者可能不同。</p>
@@ -159,6 +155,9 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
                         <% }) %>
                     </ul>
                 </section>
+                <% } else { %>
+                <%- include('askAi.ejs', { tag: 'h2', title: '想问得更细，把盘交给 AI' }) %>
+                <% } %>
                 <% } %>
 
                 <details class="card"<%= an ? '' : ' open' %>>
@@ -237,7 +236,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
     <dialog id="proDialog" aria-labelledby="proTitle">
         <form action="/pro" method="post">
             <h2 id="proTitle">专业模式</h2>
-            <p class="hint" id="proHint">输入密码后，会直接给出解盘。</p>
+            <p class="hint" id="proHint"><%= an ? '输入密码后，会写出每一步的推演和依据。' : '输入密码后，会直接给出解盘。' %></p>
             <input type="hidden" name="back" value="<%= link({ now: isRealtime }) %>">
             <label>密码<input type="password" name="password" autocomplete="current-password" required autofocus></label>
             <div class="actions">
