@@ -211,7 +211,13 @@
                         <select class="form-control" id="ju" name="ju">
                             <% juMethods.forEach(m => { %><option value="<%= m %>"<%= m === qimen.basicInfo.juMethod ? ' selected' : '' %>><%= m %>法</option><% }) %>
                         </select>
-                        <p class="help-block">拆补法按交节时刻换局；置闰法以符头领节，超神满九日置闰。</p>
+                        <p class="help-block">茅山法交节即用上元，每满六十时辰换一元；拆补法、置闰法以符头定三元。</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="ji">中五寄宫</label>
+                        <select class="form-control" id="ji" name="ji">
+                            <% jiMethods.forEach(m => { %><option value="<%= m %>"<%= m === qimen.basicInfo.jiMethod ? ' selected' : '' %>><%= m === '阴阳' ? '阳遁寄艮，阴遁寄坤' : '一律寄坤' %></option><% }) %>
+                        </select>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -240,11 +246,11 @@
                         <li><strong>八门：</strong>主人事。休、生、开为吉，景为平，伤、杜、死、惊为凶。</li>
                         <li><strong>九星：</strong>主天时。天辅、天冲、天任、天禽、天心为吉，天英、天柱小凶，天蓬、天芮大凶。</li>
                         <li><strong>八神：</strong>值符、太阴、六合、九地、九天为吉，腾蛇、白虎、玄武为凶。</li>
-                        <li><strong>中五宫：</strong>寄坤二宫，天禽与天芮同行，中五之干随之转动，盘中以小字标出。</li>
+                        <li><strong>中五宫：</strong>阳遁寄艮八宫，天禽与天任同行；阴遁寄坤二宫，天禽与天芮同行。中五之干随之转动，盘中以小字标出。</li>
                     </ul>
 
                     <h4>本站规则</h4>
-                    <p>时家转盘奇门。年、月以交节时刻换柱，日以 23 点换柱。默认拆补法定局，可改用置闰法。结论由固定规则算出，每条都列有依据，供学习和复盘参考，不能替代医疗、法律或投资方面的专业意见。</p>
+                    <p>时家转盘奇门。年、月以交节时刻换柱，日以 23 点换柱。默认茅山法定局、中五阴阳分寄，可改用拆补法、置闰法或一律寄坤。结论由固定规则算出，每条都列有依据，供学习和复盘参考，不能替代医疗、法律或投资方面的专业意见。</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-dismiss="modal">关闭</button>

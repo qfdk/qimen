@@ -140,7 +140,7 @@ test('任意时辰、任意事类都给出完整且自洽的解盘', () => {
     const levels = ['da_ji', 'xiao_ji', 'ping', 'xiao_xiong', 'da_xiong'];
     for (let i = 0; i < 4380; i++) {
         const purpose = qimen.PURPOSES[i % qimen.PURPOSES.length];
-        const pan = qimen.calculate(new Date(2026, 0, 1, 2 * i, 30), { purpose, juMethod: qimen.JU_METHODS[i % 3 % 2] });
+        const pan = qimen.calculate(new Date(2026, 0, 1, 2 * i, 30), { purpose, juMethod: qimen.JU_METHODS[i % 3], jiMethod: qimen.JI_METHODS[i % 2] });
         const { analysis, jiuGongAnalysis } = pan;
         const at = `${pan.basicInfo.date} ${purpose}`;
 

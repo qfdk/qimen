@@ -65,16 +65,16 @@ test('置闰法全程连续：每元五日，节气依次推进，只在芒种�
 });
 
 /* 中五宫：在全年盘中按局数与时柱找到对应的盘 */
-function find(type, number, time) {
+function find(type, number, time, options) {
     for (let i = 0; i < 4400; i++) {
-        const p = qimen.calculate(new Date(2026, 0, 1, 2 * i, 30));
+        const p = qimen.calculate(new Date(2026, 0, 1, 2 * i, 30), options);
         if (p.juShu.type === type && p.juShu.number === number && p.siZhu.time === time) return p;
     }
     throw new Error('未找到');
 }
 
 test('《遁甲演义》例：阳三局丙寅时，中五庚随天禽加地盘己于四宫，为刑格', () => {
-    const p = find('yang', '3', '丙寅');
+    const p = find('yang', '3', '丙寅', { jiMethod: '坤二' });
     assert.equal(p.zhiFuXing, '天冲');
     assert.equal(p.zhiFuGong, '1');
     assert.deepEqual(p.tianPanJi, { gong: '4', gan: '庚' });
@@ -84,7 +84,7 @@ test('《遁甲演义》例：阳三局丙寅时，中五庚随天禽加地盘�
 });
 
 test('《遁甲演义》例：阳五局庚午时，甲子在中五，值符天禽加七宫，值使死门', () => {
-    const p = find('yang', '5', '庚午');
+    const p = find('yang', '5', '庚午', { jiMethod: '坤二' });
     assert.equal(p.zhiFuXing, '天禽');
     assert.equal(p.zhiFuYuanGong, '5');
     assert.equal(p.zhiFuGong, '7');
@@ -96,4 +96,62 @@ test('《遁甲演义》例：阳五局庚午时，甲子在中五，值符天�
 test('参数有误时抛错，不返回残缺的盘', () => {
     assert.throws(() => qimen.calculate(new Date('bad')));
     assert.throws(() => pan('2026-06-05T12:00:00', { juMethod: '乱写' }));
+    assert.throws(() => pan('2026-06-05T12:00:00', { jiMethod: '乱写' }));
+});
+
+test('茅山法：交节即上元，每满六十时辰换元，不看符头', () => {
+    // 2026 芒种 06-05 23:48 交节，所在子时为第一个时辰；夏至 06-21 16:24
+    const at = s => {
+        const ju = dingJu(new Date(s), '茅山');
+        return [ju.jieQiName, ju.yuan, ju.number];
+    };
+    assert.deepEqual(at('2026-06-05T23:40:00'), ['小满', '下元', '8']);
+    assert.deepEqual(at('2026-06-05T23:50:00'), ['芒种', '上元', '6']);
+    assert.deepEqual(at('2026-06-10T22:59:00'), ['芒种', '上元', '6']);
+    assert.deepEqual(at('2026-06-10T23:00:00'), ['芒种', '中元', '3']);
+    assert.deepEqual(at('2026-06-15T23:00:00'), ['芒种', '下元', '9']);
+    // 下元用满而夏至未到，续用下元
+    assert.deepEqual(at('2026-06-21T12:00:00'), ['芒种', '下元', '9']);
+    assert.deepEqual(at('2026-06-21T17:00:00'), ['夏至', '上元', '9']);
+});
+
+test('茅山法全年：元只按上中下推进，新节必从上元起', () => {
+    let prev = null;
+    for (let i = 0; i < 4400; i++) {
+        const ju = dingJu(new Date(2026, 0, 1, 2 * i, 30), '茅山');
+        if (prev && prev.jieQiName !== ju.jieQiName) assert.equal(ju.yuan, '上元');
+        else if (prev && prev.yuan !== ju.yuan) assert.ok(['上元中元', '中元下元'].includes(prev.yuan + ju.yuan));
+        prev = ju;
+    }
+});
+
+const TEACHING = { juMethod: '茅山', jiMethod: '阴阳' };
+
+test('整盘实例：2008-04-21 巳时，谷雨上元阳五局，天禽寄艮随天任', () => {
+    const p = pan('2008-04-21T10:00:00', TEACHING);
+    assert.deepEqual(p.siZhu, { year: '戊子', month: '丙辰', day: '辛卯', time: '癸巳' });
+    assert.deepEqual([p.juShu.jieQiName, p.juShu.yuan, p.juShu.type, p.juShu.number], ['谷雨', '上元', 'yang', '5']);
+    assert.deepEqual([p.zhiFuXing, p.zhiFuGong, p.zhiShiMen, p.zhiShiGong], ['天柱', '1', '惊门', '7']);
+    assert.deepEqual(p.jiuXing, { 1: '天柱', 8: '天心', 3: '天蓬', 4: '禽任', 9: '天冲', 2: '天辅', 7: '天英', 6: '天芮', 5: '' });
+    assert.deepEqual(p.tianPanJi, { gong: '4', gan: '戊' });
+    assert.equal(p.tianPan['9'], '丙');
+});
+
+test('整盘实例：2008-09-05 未时，处暑下元阴七局，天禽寄坤随天芮', () => {
+    const p = pan('2008-09-05T14:00:00', TEACHING);
+    assert.deepEqual(p.siZhu, { year: '戊子', month: '庚申', day: '戊申', time: '己未' });
+    assert.deepEqual([p.juShu.jieQiName, p.juShu.yuan, p.juShu.type, p.juShu.number], ['处暑', '下元', 'yin', '7']);
+    assert.deepEqual([p.zhiFuXing, p.zhiFuGong, p.zhiShiMen, p.zhiShiGong], ['天芮', '6', '死门', '6']);
+    assert.deepEqual(p.jiuXing, { 6: '禽芮', 1: '天柱', 8: '天心', 3: '天蓬', 4: '天任', 9: '天冲', 2: '天辅', 7: '天英', 5: '' });
+    assert.deepEqual([p.baMen['3'], p.tianPan['2'], p.baMen['2']], ['休门', '辛', '杜门']);
+    assert.deepEqual(p.tianPanJi, { gong: '6', gan: '庚' });
+});
+
+test('阴阳分寄：阳遁旬首在中五，值符天禽、值使生门；落中五寄艮八', () => {
+    // 阳五局甲子旬首在中五，自中五起：乙丑6 丙寅7 丁卯8 戊辰9 己巳1 庚午2
+    const p = find('yang', '5', '庚午', TEACHING);
+    assert.deepEqual([p.zhiFuXing, p.zhiFuGong, p.zhiShiMen, p.zhiShiGong], ['天禽', '7', '生门', '2']);
+    assert.equal(p.jiuXing['7'], '禽任');
+    const first = find('yang', '5', '甲子', TEACHING);
+    assert.deepEqual([first.zhiFuGong, first.zhiShiGong, first.jiuXing['8']], ['8', '8', '禽任']);
 });

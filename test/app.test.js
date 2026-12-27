@@ -21,14 +21,17 @@ after(() => server.close());
 const get = (route, params) => fetch(`${base}${route}?${new URLSearchParams(params)}`);
 const AT = { date: '2026-06-09', time: '10:00' };
 
-test('每类事、两种定局法的页面都能渲染', async () => {
+test('每类事、各种定局与寄宫法的页面都能渲染', async () => {
     for (const purpose of qimen.PURPOSES) {
         for (const ju of qimen.JU_METHODS) {
-            const res = await get('/custom', { ...AT, purpose, ju });
-            const html = await res.text();
-            assert.equal(res.status, 200);
-            assert.ok(!/undefined|NaN|\[object/.test(html), purpose);
-            assert.equal(html.match(/<a class="gong /g).length, 9);
+            for (const ji of qimen.JI_METHODS) {
+                const res = await get('/custom', { ...AT, purpose, ju, ji });
+                const html = await res.text();
+                assert.equal(res.status, 200);
+                assert.ok(!/undefined|NaN|\[object/.test(html), purpose);
+                assert.equal(html.match(/<a class="gong /g).length, 9);
+                assert.ok(html.includes(`ji=${encodeURIComponent(ji)}`), '换时辰的链接应保留寄宫法');
+            }
         }
     }
 });
@@ -37,7 +40,7 @@ test('无效参数返回 400，不返回残缺的盘', async () => {
     const bad = [
         { date: '2026-02-30', time: '10:00' }, { date: 'x', time: '10:00' }, { date: '2026-06-09' },
         { date: '1500-01-01', time: '10:00' }, { ...AT, method: '月家' },
-        { ...AT, purpose: '<script>' }, { ...AT, ju: 'x' }
+        { ...AT, purpose: '<script>' }, { ...AT, ju: 'x' }, { ...AT, ji: 'x' }
     ];
     for (const params of bad) {
         for (const route of ['/custom', '/api/qimen']) {
@@ -52,7 +55,7 @@ test('复制文本完整，含寄宫之干与解盘', () => {
     const context = { $: () => ({ ready() {} }), document: {} };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), context);
     for (const purpose of qimen.PURPOSES) {
-        const pan = qimen.calculate(new Date('2026-06-09T10:00:00'), { purpose });
+        const pan = qimen.calculate(new Date('2026-06-09T10:00:00'), { purpose, juMethod: '拆补', jiMethod: '坤二' });
         const text = context.buildCopyText(pan);
         assert.ok(!/undefined|NaN|\[object/.test(text), text);
         assert.ok(text.includes('乙庚加壬'));
