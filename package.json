@@ -20,7 +20,7 @@
   "dependencies": {
     "ejs": "^6.0.1",
     "express": "^4.21.2",
-    "lunar-javascript": "^1.7.3"
+    "lunar-javascript": "^1.8.2"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"
