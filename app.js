@@ -6,6 +6,8 @@ const constants = require('./lib/constants');
 const {resolveUserDate} = require('./lib/localtime');
 
 const app = express();
+// 参数都是平铺的，用内置 querystring 解析即可，不走 qs 的嵌套语法；须在第一个 app.use 之前设置
+app.set('query parser', 'simple');
 
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));

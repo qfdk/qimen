@@ -79,3 +79,10 @@ test('页面引用的样式、脚本与图标都存在', async () => {
     assert.ok(files.length >= 3);
     for (const file of files) assert.equal((await fetch(base + file)).status, 200, file);
 });
+
+test('查询参数不解析嵌套语法，重复的参数按无效处理', async () => {
+    assert.equal((await fetch(`${base}/api/qimen?purpose[x]=1&birth[]=1`)).status, 200);
+    for (const q of ['purpose=综合&purpose=财运', 'date=2026-06-09&date=2026-06-10&time=10:00', 'birth=1988&birth=1990']) {
+        assert.equal((await fetch(`${base}/api/qimen?${q}`)).status, 400, q);
+    }
+});
