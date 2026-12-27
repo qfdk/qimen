@@ -55,7 +55,7 @@ docker run -p 3000:3000 qimen
 |------|------|
 | 后端 | Node.js + Express |
 | 模板 | EJS |
-| 前端 | HTML + CSS + JavaScript + Bootstrap |
+| 前端 | HTML + CSS + JavaScript |
 | 历法 | lunar-javascript |
 
 ## 项目结构
