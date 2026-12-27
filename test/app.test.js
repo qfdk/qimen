@@ -89,6 +89,7 @@ test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事�
     assert.equal(html.match(/name="kind" value="讨债"/g).length, 2);
     assert.equal((await get('/custom', { ...AT, purpose: '财运', kind: 'x' })).status, 400);
     assert.match(await (await get('/custom', { ...AT, purpose: '失物', kind: '车' })).text(), /aria-label="失物的哪一种"/);
+    assert.match(await (await get('/custom', { ...AT, purpose: '学业', kind: '路考' })).text(), /name="kind" value="路考"/);
     assert.equal((await get('/custom', { ...AT, purpose: '婚姻', kind: '讨债' })).status, 400);
     const { basicInfo } = await (await get('/api/qimen', { ...AT, purpose: '财运' })).json();
     assert.equal(basicInfo.kind, '投资');
