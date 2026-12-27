@@ -4,6 +4,8 @@ const path = require('path');
 const qimen = require('./lib/qimen');
 const constants = require('./lib/constants');
 const {resolveUserDate} = require('./lib/localtime');
+const {plainView} = require('./lib/jieduan');
+const {isPro, handlePro, hasPassword} = require('./lib/pro');
 
 const app = express();
 // 参数都是平铺的，用内置 querystring 解析即可，不走 qs 的嵌套语法；须在第一个 app.use 之前设置
@@ -53,7 +55,9 @@ function panFromRequest(req) {
     } else {
         date = resolveUserDate(req.headers.cookie);
     }
-    return {date, pan: qimen.calculate(date, {purpose, kind, juMethod, jiMethod, anMethod, birthYear, otherYear})};
+    const pan = qimen.calculate(date, {purpose, kind, juMethod, jiMethod, anMethod, birthYear, otherYear});
+    const pro = isPro(req);
+    return {date, pro, pan: pro ? pan : plainView(pan)};
 }
 
 /**
@@ -87,7 +91,8 @@ function linkBuilder(date, pan) {
 // 首页实时排盘；/custom 按参数排盘
 app.get(['/', '/custom'], (req, res) => {
     try {
-        const {date, pan} = panFromRequest(req);
+        const {date, pan, pro} = panFromRequest(req);
+        res.set('Cache-Control', 'private, no-cache');
         res.render('index', {
             qimen: pan,
             constants,
@@ -97,7 +102,9 @@ app.get(['/', '/custom'], (req, res) => {
             jiMethods: qimen.JI_METHODS,
             anMethods: qimen.AN_METHODS,
             link: linkBuilder(date, pan),
-            isRealtime: req.path === '/'
+            isRealtime: req.path === '/',
+            pro,
+            canPro: hasPassword()
         });
     } catch (error) {
         if (error.status === 400) return res.status(400).type('text').send(error.message);
@@ -106,10 +113,14 @@ app.get(['/', '/custom'], (req, res) => {
     }
 });
 
+// 专业模式：输密码进入或退出
+app.post('/pro', express.urlencoded({extended: false, limit: '4kb'}), handlePro);
+
 // API接口 - 获取奇门排盘数据
 app.get('/api/qimen', (req, res) => {
     try {
-        res.json(panFromRequest(req).pan);
+        const {pan} = panFromRequest(req);
+        res.set('Cache-Control', 'private, no-cache').json(pan);
     } catch (error) {
         if (error.status === 400) return res.status(400).json({error: error.message});
         console.error('API排盘错误:', error);

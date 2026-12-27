@@ -187,7 +187,16 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
             </div>
         </div>
 
-        <footer><%= an ? '结论由固定规则算出，供学习和复盘参考，' : '盘面供学习和研究参考，AI 的解读也可能出错，' %>不能替代医疗、法律或投资方面的专业意见。</footer>
+        <footer><%= an ? '结论由固定规则算出，供学习和复盘参考，' : '盘面供学习和研究参考，AI 的解读也可能出错，' %>不能替代医疗、法律或投资方面的专业意见。
+            <% if (pro) { %>
+            <form action="/pro" method="post">
+                <input type="hidden" name="back" value="<%= link({ now: isRealtime }) %>">
+                <button type="submit" name="leave" value="1" class="plain">退出专业模式</button>
+            </form>
+            <% } else if (canPro) { %>
+            <button type="button" class="plain" data-open="proDialog">专业模式</button>
+            <% } %>
+        </footer>
     </main>
 
     <dialog id="gongDialog" aria-label="宫位详解">
@@ -223,6 +232,21 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
             </div>
         </form>
     </dialog>
+
+    <% if (canPro && !pro) { %>
+    <dialog id="proDialog" aria-labelledby="proTitle">
+        <form action="/pro" method="post">
+            <h2 id="proTitle">专业模式</h2>
+            <p class="hint" id="proHint">输入密码后，会直接给出解盘。</p>
+            <input type="hidden" name="back" value="<%= link({ now: isRealtime }) %>">
+            <label>密码<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+            <div class="actions">
+                <button type="button" data-close>取消</button>
+                <button type="submit" class="primary">进入</button>
+            </div>
+        </form>
+    </dialog>
+    <% } %>
 
     <dialog id="helpDialog" aria-labelledby="helpTitle">
         <div class="dialog-body">

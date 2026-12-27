@@ -29,6 +29,15 @@ function init() {
         });
     });
 
+    // 专业模式密码没通过，回来后说明原因
+    var proDialog = document.getElementById('proDialog');
+    var proNote = { '#pro-wrong': '密码不对，再试一次。', '#pro-busy': '试得太多了，过一刻钟再来。' }[location.hash];
+    if (proDialog && proNote) {
+        document.getElementById('proHint').textContent = proNote;
+        proDialog.showModal();
+        history.replaceState(null, '', location.pathname + location.search);
+    }
+
     // 手机上事类可横滑，让当前项露出来
     var current = document.querySelector('.purposes [aria-current]');
     if (current) current.parentNode.scrollLeft = current.offsetLeft - current.parentNode.clientWidth / 2 + current.offsetWidth / 2;

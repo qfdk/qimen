@@ -236,6 +236,7 @@ dialog {
     border-radius: 10px 10px 0 0;
     overscroll-behavior: contain;
 }
+footer .plain { display: block; min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; font-size: 13px; color: var(--muted); text-decoration: underline; }
 dialog::backdrop { background: rgba(12, 28, 33, .55); }
 dialog form[method="dialog"] { position: sticky; bottom: 0; margin-top: 16px; }
 dialog form[method="dialog"] button { width: 100%; box-shadow: 0 0 0 8px #fff; }
