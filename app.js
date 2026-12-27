@@ -25,7 +25,7 @@ const MIN_YEAR = 1600;
  * 校验请求参数并排盘；参数有误时抛出带 status 的错误
  */
 function panFromRequest(req) {
-    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], birth = '', other = ''} = req.query;
+    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], an: anMethod = qimen.AN_METHODS[0], birth = '', other = ''} = req.query;
     const reject = (message) => {
         throw Object.assign(new Error(message), {status: 400});
     };
@@ -34,6 +34,7 @@ function panFromRequest(req) {
     if (!qimen.PURPOSES.includes(purpose)) reject('不支持的所问之事');
     if (!qimen.JU_METHODS.includes(juMethod)) reject('不支持的定局方法');
     if (!qimen.JI_METHODS.includes(jiMethod)) reject('不支持的寄宫方法');
+    if (!qimen.AN_METHODS.includes(anMethod)) reject('不支持的暗干排法');
     const [birthYear, otherYear] = [birth, other].map(year => {
         if (year === '') return undefined;
         if (!YEAR_RE.test(year)) reject('无效的出生年');
@@ -49,7 +50,7 @@ function panFromRequest(req) {
     } else {
         date = resolveUserDate(req.headers.cookie);
     }
-    return {date, pan: qimen.calculate(date, {purpose, juMethod, jiMethod, birthYear, otherYear})};
+    return {date, pan: qimen.calculate(date, {purpose, juMethod, jiMethod, anMethod, birthYear, otherYear})};
 }
 
 /**
@@ -69,6 +70,7 @@ function linkBuilder(date, pan) {
             purpose: pan.basicInfo.purpose,
             ju: pan.basicInfo.juMethod,
             ji: pan.basicInfo.jiMethod,
+            an: pan.basicInfo.anMethod,
             ...(pan.nianMing.self && {birth: pan.nianMing.self.year}),
             ...(pan.nianMing.other && {other: pan.nianMing.other.year}),
             ...changes
@@ -87,6 +89,7 @@ app.get(['/', '/custom'], (req, res) => {
             purposes: qimen.PURPOSES,
             juMethods: qimen.JU_METHODS,
             jiMethods: qimen.JI_METHODS,
+            anMethods: qimen.AN_METHODS,
             link: linkBuilder(date, pan),
             isRealtime: req.path === '/'
         });

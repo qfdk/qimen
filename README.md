@@ -131,7 +131,7 @@ qimen/
 
 ### 接口
 
-`GET /api/qimen?date=2026-06-09&time=10:00&purpose=财运&ju=茅山&ji=阴阳&birth=1990`，参数都可省略。
+`GET /api/qimen?date=2026-06-09&time=10:00&purpose=财运&ju=茅山&ji=阴阳&an=随门&birth=1990`，参数都可省略。
 
 ## 赞助
 

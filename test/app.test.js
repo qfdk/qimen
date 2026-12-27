@@ -40,7 +40,7 @@ test('无效参数返回 400，不返回残缺的盘', async () => {
     const bad = [
         { date: '2026-02-30', time: '10:00' }, { date: 'x', time: '10:00' }, { date: '2026-06-09' },
         { date: '1500-01-01', time: '10:00' }, { ...AT, method: '月家' },
-        { ...AT, purpose: '<script>' }, { ...AT, ju: 'x' }, { ...AT, ji: 'x' }, { ...AT, birth: '19a0' }, { ...AT, other: '3000' }
+        { ...AT, purpose: '<script>' }, { ...AT, ju: 'x' }, { ...AT, ji: 'x' }, { ...AT, an: 'x' }, { ...AT, birth: '19a0' }, { ...AT, other: '3000' }
     ];
     for (const params of bad) {
         for (const route of ['/custom', '/api/qimen']) {
