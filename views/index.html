@@ -9,7 +9,7 @@ const [panDate, panTime] = qimen.basicInfo.date.split(' ');
 const { self, other } = qimen.nianMing;
 const { purpose, juMethod, jiMethod, anMethod } = qimen.basicInfo;
 // 第二个人是谁，随所问之事而变
-const otherName = { '健康': '病人', '寻人': '走失的人' }[purpose] || '对方';
+const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || '对方';
 %>
 <head>
     <meta charset="utf-8">
