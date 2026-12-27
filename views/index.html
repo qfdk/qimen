@@ -52,7 +52,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人' }[purpose] || '
     </header>
 
     <main class="wrap">
-        <nav class="purposes" style="--few: <%= purposes.length % 4 ? 3 : 4 %>; --all: <%= purposes.length %>" aria-label="所问之事">
+        <nav class="purposes" style="--few: <%= [4, 3, 5].find(n => purposes.length % n === 0) || 4 %>; --all: <%= purposes.length %>" aria-label="所问之事">
             <% purposes.forEach(p => { %><a href="<%= link({ purpose: p }) %>"<%- p === purpose ? ' aria-current="true"' : '' %>><%= p %></a><% }) %>
         </nav>
 
