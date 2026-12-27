@@ -97,7 +97,7 @@ select { -webkit-appearance: auto; appearance: auto; }
 .purposes a:hover { background: #e4eced; }
 .purposes [aria-current] { background: var(--accent); color: #fff; font-weight: 600; }
 
-.kinds { display: flex; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.kinds { display: flex; flex-wrap: wrap; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .kinds a { flex: 1 1 auto; min-height: 44px; display: grid; place-items: center; color: var(--muted); text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
 .kinds a:hover { color: var(--accent); }
 .kinds [aria-current] { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
