@@ -7,7 +7,7 @@ const JX = { ji: '吉', xiong: '凶', ping: '平' };
 const gongText = g => constants.JIU_GONG[g].name + constants.JIU_GONG[g].cn + '宫';
 const [panDate, panTime] = qimen.basicInfo.date.split(' ');
 const { self, other } = qimen.nianMing;
-const { purpose, juMethod, jiMethod, anMethod } = qimen.basicInfo;
+const { purpose, kind, juMethod, jiMethod, anMethod } = qimen.basicInfo;
 // 第二个人是谁，随所问之事而变
 const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || '对方';
 %>
@@ -56,12 +56,19 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
             <% purposes.forEach(p => { %><a href="<%= link({ purpose: p }) %>"<%- p === purpose ? ' aria-current="true"' : '' %>><%= p %></a><% }) %>
         </nav>
 
+        <% if (kinds.length) { %>
+        <nav class="kinds" aria-label="<%= purpose %>的哪一种">
+            <% kinds.forEach(k => { %><a href="<%= link({ kind: k }) %>"<%- k === kind ? ' aria-current="true"' : '' %>><%= k %></a><% }) %>
+        </nav>
+        <% } %>
+
         <form class="ask" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
             <% if (!isRealtime) { %>
             <input type="hidden" name="date" value="<%= panDate %>">
             <input type="hidden" name="time" value="<%= panTime.slice(0, 5) %>">
             <% } %>
             <input type="hidden" name="purpose" value="<%= purpose %>">
+            <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
             <input type="hidden" name="ju" value="<%= juMethod %>">
             <input type="hidden" name="ji" value="<%= jiMethod %>">
             <input type="hidden" name="an" value="<%= anMethod %>">
@@ -192,6 +199,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
         <form action="/custom" method="get">
             <h2 id="timeTitle">选时间起局</h2>
             <input type="hidden" name="purpose" value="<%= purpose %>">
+            <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
             <input type="hidden" name="birth" value="<%= self ? self.year : '' %>">
             <input type="hidden" name="other" value="<%= other ? other.year : '' %>">
             <label>日期<input type="date" name="date" min="1600-01-01" max="9999-12-31" value="<%= panDate %>" required></label>

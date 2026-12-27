@@ -27,13 +27,14 @@ const MIN_YEAR = 1600;
  * 校验请求参数并排盘；参数有误时抛出带 status 的错误
  */
 function panFromRequest(req) {
-    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], an: anMethod = qimen.AN_METHODS[0], birth = '', other = ''} = req.query;
+    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', kind = (qimen.KINDS[purpose] || [''])[0], ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], an: anMethod = qimen.AN_METHODS[0], birth = '', other = ''} = req.query;
     const reject = (message) => {
         throw Object.assign(new Error(message), {status: 400});
     };
 
     if (method !== '时家') reject('目前只支持时家奇门');
     if (!qimen.PURPOSES.includes(purpose)) reject('不支持的所问之事');
+    if (!(qimen.KINDS[purpose] || ['']).includes(kind)) reject('不支持的细分');
     if (!qimen.JU_METHODS.includes(juMethod)) reject('不支持的定局方法');
     if (!qimen.JI_METHODS.includes(jiMethod)) reject('不支持的寄宫方法');
     if (!qimen.AN_METHODS.includes(anMethod)) reject('不支持的暗干排法');
@@ -52,7 +53,7 @@ function panFromRequest(req) {
     } else {
         date = resolveUserDate(req.headers.cookie);
     }
-    return {date, pan: qimen.calculate(date, {purpose, juMethod, jiMethod, anMethod, birthYear, otherYear})};
+    return {date, pan: qimen.calculate(date, {purpose, kind, juMethod, jiMethod, anMethod, birthYear, otherYear})};
 }
 
 /**
@@ -70,6 +71,8 @@ function linkBuilder(date, pan) {
                 time: `${pad(d.getHours())}:${pad(d.getMinutes())}`
             }),
             purpose: pan.basicInfo.purpose,
+            // 换了所问之事，细分就不再适用
+            ...(pan.basicInfo.kind && !changes.purpose && {kind: pan.basicInfo.kind}),
             ju: pan.basicInfo.juMethod,
             ji: pan.basicInfo.jiMethod,
             an: pan.basicInfo.anMethod,
@@ -89,6 +92,7 @@ app.get(['/', '/custom'], (req, res) => {
             qimen: pan,
             constants,
             purposes: qimen.PURPOSES,
+            kinds: qimen.KINDS[pan.basicInfo.purpose] || [],
             juMethods: qimen.JU_METHODS,
             jiMethods: qimen.JI_METHODS,
             anMethods: qimen.AN_METHODS,

@@ -106,7 +106,7 @@ function buildCopyText(pan, question) {
     L.push('四柱：' + [sz.year, sz.month, sz.day, sz.time].filter(Boolean).join(' '));
     L.push('时家转盘奇门，' + js.method + '法定局' + (js.state ? '（' + js.state + '）' : ''));
     L.push('局数：' + js.fullName + '　旬首：' + pan.xunShouName + pan.xunShou);
-    L.push('所问之事：' + b.purpose);
+    L.push('所问之事：' + b.purpose + (b.kind ? '（' + b.kind + '）' : ''));
     question = String(question || '').trim();
     if (question) L.push('具体问题：' + question);
     [['self', '求测人'], ['other', '对方或当事人']].forEach(function(item) {

@@ -79,6 +79,20 @@ test('“此刻起局”保留所问之事与出生年，且不带时间', async
     assert.equal((await fetch(url)).status, 200);
 });
 
+test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事类则去掉', async () => {
+    const html = await (await get('/custom', { ...AT, purpose: '财运', kind: '讨债' })).text();
+    const hrefs = [...html.matchAll(/href="(\/[^"]*\?[^"]+)"/g)].map(m => new URL(m[1].replace(/&(amp|#38);/g, '&'), base));
+    const of = purpose => hrefs.filter(u => u.searchParams.get('purpose') === purpose);
+    assert.ok(of('婚姻').length && of('婚姻').every(u => !u.searchParams.has('kind')));
+    assert.ok(of('财运').filter(u => u.searchParams.get('kind') === '讨债').length >= 3);
+    for (const u of hrefs) assert.equal((await fetch(u)).status, 200, u.href);
+    assert.equal(html.match(/name="kind" value="讨债"/g).length, 2);
+    assert.equal((await get('/custom', { ...AT, purpose: '财运', kind: 'x' })).status, 400);
+    assert.equal((await get('/custom', { ...AT, purpose: '婚姻', kind: '讨债' })).status, 400);
+    const { basicInfo } = await (await get('/api/qimen', { ...AT, purpose: '财运' })).json();
+    assert.equal(basicInfo.kind, '投资');
+});
+
 test('页面引用的样式、脚本与图标都存在', async () => {
     const html = await (await fetch(base)).text();
     const files = [...html.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:css|js|ico))"/g)].map(m => m[1]);

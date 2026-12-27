@@ -97,6 +97,11 @@ select { -webkit-appearance: auto; appearance: auto; }
 .purposes a:hover { background: #e4eced; }
 .purposes [aria-current] { background: var(--accent); color: #fff; font-weight: 600; }
 
+.kinds { display: flex; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.kinds a { flex: 1; min-height: 44px; display: grid; place-items: center; color: var(--muted); text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+.kinds a:hover { color: var(--accent); }
+.kinds [aria-current] { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+
 .ask { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 12px; }
 .ask .hint { grid-column: 1 / -1; }
 
@@ -260,6 +265,7 @@ dialog .hint { margin: -6px 0 12px; }
 /* ---------- 平板与电脑 ---------- */
 @media (min-width: 600px) {
     .purposes { grid-template-columns: repeat(var(--all), 1fr); }
+    .kinds a { flex: none; padding: 0 18px; }
     .ask { grid-template-columns: 180px 180px auto 1fr; }
     .ask .hint { grid-column: auto; padding-left: 8px; align-self: center; }
     dialog { width: 480px; margin: auto; border-radius: 8px; padding: 22px; }
@@ -279,4 +285,4 @@ dialog .hint { margin: -6px 0 12px; }
     .board { padding: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
-@media print { .site-head, .ask, .purposes, .copy, .time-nav { display: none; } }
+@media print { .site-head, .ask, .purposes, .kinds, .copy, .time-nav { display: none; } }
