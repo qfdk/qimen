@@ -23,8 +23,9 @@ function init() {
     });
 
     document.getElementById('copyPanBtn').addEventListener('click', function() {
-        copyText(buildCopyText(window.QIMEN_PAN_DATA), function(ok) {
-            showToast(ok ? '已复制，可直接粘贴分享' : '复制失败，请手动选择页面内容复制', !ok);
+        var question = document.getElementById('question');
+        copyText(buildCopyText(window.QIMEN_PAN_DATA, question ? question.value : ''), function(ok) {
+            showToast(ok ? (question ? '已复制，去 AI 对话里粘贴吧' : '已复制，可直接粘贴分享') : '复制失败，请手动选择页面内容复制', !ok);
         });
     });
 
@@ -60,9 +61,10 @@ function showToast(msg, isError) {
 }
 
 /**
- * 把排盘数据拼成便于分享的纯文本
+ * 把排盘数据拼成便于分享的纯文本，末尾附给 AI 的要求
+ * @param {String} [question] 具体想问的事
  */
-function buildCopyText(pan) {
+function buildCopyText(pan, question) {
     // 按显示宽度补齐（中文/全角占 2 列）
     function dispWidth(s) {
         s = String(s == null ? '' : s);
@@ -94,7 +96,7 @@ function buildCopyText(pan) {
     var b = pan.basicInfo || {};
     var sz = pan.siZhu || {};
     var js = pan.juShu || {};
-    var an = pan.analysis || {};
+    var an = pan.analysis;
     var ga = pan.jiuGongAnalysis || {};
     var L = [];
 
@@ -105,11 +107,17 @@ function buildCopyText(pan) {
     L.push('时家转盘奇门，' + js.method + '法定局' + (js.state ? '（' + js.state + '）' : ''));
     L.push('局数：' + js.fullName + '　旬首：' + pan.xunShouName + pan.xunShou);
     L.push('所问之事：' + b.purpose);
+    question = String(question || '').trim();
+    if (question) L.push('具体问题：' + question);
+    [['self', '求测人'], ['other', '对方或当事人']].forEach(function(item) {
+        var who = pan.nianMing[item[0]];
+        if (who) L.push(item[1] + '：' + who.year + ' 年生，年命' + who.ganZhi + '，落' + ga[who.gong].gongName + who.gong + '宫');
+    });
     L.push('值符：' + (pan.zhiFuXing || '') + '(' + (pan.zhiFuGong || '') + '宫)'
          + '　值使：' + (pan.zhiShiMen || '') + '(' + (pan.zhiShiGong || '') + '宫)');
     var kw = (pan.kongWangZhi || []).join('') || '无';
     var ma = (pan.maStar && pan.maStar.zhi) || '无';
-    L.push('空亡：' + kw + '　驿马：' + ma + '　总断：' + (an.overallJiXiongText || ''));
+    L.push('空亡：' + kw + '　驿马：' + ma + (an ? '　总断：' + an.overallJiXiongText : ''));
     L.push('');
 
     // 九宫格（屏幕排列：4-9-2 / 3-5-7 / 8-1-6）
@@ -166,20 +174,22 @@ function buildCopyText(pan) {
     L.push('');
 
     // 解盘
-    L.push('【解盘】');
-    L.push(an.overallJiXiongText + '：' + an.summary);
-    an.roles.forEach(function(r) {
-        L.push('- ' + r.label + '：落' + r.gongName + r.gong + '宫（' + r.direction + '），' + r.jiXiongText + (r.kongWang ? '，空亡' : ''));
-    });
-    (an.steps || []).forEach(function(s) {
-        L.push('■ ' + s.title);
-        s.lines.forEach(function(l) { L.push('  - ' + l.text + (l.basis ? '〔' + l.basis + '〕' : '')); });
-    });
-    if (an.timing.length) L.push('应期：' + an.timing.join('；'));
-    an.suggestions.forEach(function(s, i) {
-        L.push((i + 1) + '. ' + s);
-    });
-    L.push('');
+    if (an) {
+        L.push('【解盘】');
+        L.push(an.overallJiXiongText + '：' + an.summary);
+        an.roles.forEach(function(r) {
+            L.push('- ' + r.label + '：落' + r.gongName + r.gong + '宫（' + r.direction + '），' + r.jiXiongText + (r.kongWang ? '，空亡' : ''));
+        });
+        (an.steps || []).forEach(function(s) {
+            L.push('■ ' + s.title);
+            s.lines.forEach(function(l) { L.push('  - ' + l.text + (l.basis ? '〔' + l.basis + '〕' : '')); });
+        });
+        if (an.timing.length) L.push('应期：' + an.timing.join('；'));
+        an.suggestions.forEach(function(s, i) {
+            L.push((i + 1) + '. ' + s);
+        });
+        L.push('');
+    }
 
     // 九宫详解
     L.push('【九宫详解】');
@@ -208,15 +218,20 @@ function buildCopyText(pan) {
     }
 
     // AI 看盘提示（随盘复制，约束 AI 严格按本盘解断，勿自行排盘或生造格局）
+    var tips = [
+        '以本盘所列星门神干为准。本盘中五宫寄' + (pan.jiGong === '8' ? '艮八宫，天禽与天任同宫（显示“禽任”）' : '坤二宫，天禽与天芮同宫（显示“禽芮”）') + '，该宫天盘的第二个干是中五之干。',
+        an ? '结合上面“解盘”所列各宫，看强弱与宫间生克。' : '先按所问之事选定用神，说明为什么选它，再看用神宫、求测人年命宫与值符、值使宫之间的生克。',
+        '八门：休、生、开为吉，景为平，伤、杜、死、惊为凶。门克宫为门迫；凶门受宫克则凶势减轻。',
+        '九星：辅、冲、任、禽、心为吉，英、柱小凶，蓬、芮大凶，再看月令旺衰。',
+        '八神：值符、太阴、六合、九地、九天为吉，腾蛇、白虎、玄武为凶。',
+        '空亡之宫吉凶减半，待填实或冲实；驿马主变动、快速。格局只用盘中已标注的，勿编造。',
+        '输出顺序：总断、用神、关键格局、可执行的建议。' + (an ? '上面的“解盘”由固定规则算出，如有不同判断请说明理由；' : '每条判断都写明依据盘中哪一宫；') + '不确定处明说。',
+        '涉及健康、法律、投资或人身安全时，提醒找专业人士或报警，不要只凭盘面下结论。'
+    ];
+    if (!an && !pan.nianMing.self) tips.push('没有提供求测人的出生年。如果需要，先问清楚再断。');
     L.push('【AI看盘提示】');
     L.push('以上为时家转盘奇门排盘结果，请严格按以下规则分析，勿自行重新排盘或改动盘内数据：');
-    L.push('1. 以本盘所列星门神干为准。本盘中五宫寄' + (pan.jiGong === '8' ? '艮八宫，天禽与天任同宫（显示“禽任”）' : '坤二宫，天禽与天芮同宫（显示“禽芮”）') + '，该宫天盘的第二个干是中五之干。');
-    L.push('2. 结合上面“解盘”所列各宫，看强弱与宫间生克。');
-    L.push('3. 八门：休、生、开为吉，景为平，伤、杜、死、惊为凶。门克宫为门迫；凶门受宫克则凶势减轻。');
-    L.push('4. 九星：辅、冲、任、禽、心为吉，英、柱小凶，蓬、芮大凶，再看月令旺衰。');
-    L.push('5. 八神：值符、太阴、六合、九地、九天为吉，腾蛇、白虎、玄武为凶。');
-    L.push('6. 空亡之宫吉凶减半，待填实或冲实；驿马主变动、快速。格局只用盘中已标注的，勿编造。');
-    L.push('7. 输出顺序：总断、用神、关键格局、可执行的建议。上面的“解盘”由固定规则算出，如有不同判断请说明理由；不确定处明说。');
+    tips.forEach(function(t, i) { L.push((i + 1) + '. ' + t); });
 
     return L.join('\n');
 }

@@ -166,8 +166,8 @@ test('空亡、驿马以日柱查；一宫只空一支时须阴阳相合', () =>
 
 test('年命：甲年取旬首所遁六仪', () => {
     const { nianMing } = pan('2008-09-05T14:00:00', { birthYear: 1984, otherYear: 1945 });
-    assert.deepEqual(nianMing.self, { year: 1984, ganZhi: '甲子', gan: '戊', zhi: '子' });
-    assert.deepEqual(nianMing.other, { year: 1945, ganZhi: '乙酉', gan: '乙', zhi: '酉' });
+    assert.deepEqual(nianMing.self, { year: 1984, ganZhi: '甲子', gan: '戊', zhi: '子', gong: '1' });
+    assert.deepEqual(nianMing.other, { year: 1945, ganZhi: '乙酉', gan: '乙', zhi: '酉', gong: '4' });
     assert.throws(() => pan('2008-09-05T14:00:00', { birthYear: 1984.5 }));
 });
 

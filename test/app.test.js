@@ -30,6 +30,7 @@ test('每类事、各种定局与寄宫法的页面都能渲染', async () => {
                 assert.equal(res.status, 200);
                 assert.ok(!/undefined|NaN|\[object/.test(html), purpose);
                 assert.equal(html.match(/<a class="gong /g).length, 9);
+                assert.ok(html.includes('复制盘面给 AI') && !html.includes('推演过程'));
                 assert.ok(html.includes(`ji=${encodeURIComponent(ji)}`), '换时辰的链接应保留寄宫法');
             }
         }
@@ -51,15 +52,20 @@ test('无效参数返回 400，不返回残缺的盘', async () => {
     }
 });
 
-test('复制文本完整，含寄宫之干与解盘', () => {
+test('复制给 AI 的文本完整：有盘、有问题、有年命，不带结论', () => {
     const context = {};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), context);
     for (const purpose of qimen.PURPOSES) {
-        const pan = qimen.calculate(new Date('2026-06-09T10:00:00'), { purpose, juMethod: '拆补', jiMethod: '坤二' });
-        const text = context.buildCopyText(pan);
+        const pan = qimen.calculate(new Date('2026-06-09T10:00:00'), { purpose, juMethod: '拆补', jiMethod: '坤二', birthYear: 1988 });
+        const text = context.buildCopyText(pan, ' 下个月换工作合不合适 ');
         assert.ok(!/undefined|NaN|\[object/.test(text), text);
         assert.ok(text.includes('乙庚加壬'));
-        assert.ok(text.includes(pan.analysis.summary));
+        assert.ok(text.includes('具体问题：下个月换工作合不合适\n'));
+        assert.match(text, /求测人：1988 年生，年命戊辰，落.\d宫/);
+        assert.ok(text.includes('AI看盘提示'));
+        assert.ok(!/【解盘】|总断：/.test(text));
+        assert.ok(!text.includes('先问清楚再断'));
+        assert.ok(context.buildCopyText({ ...pan, nianMing: {} }).includes('先问清楚再断'));
     }
 });
 

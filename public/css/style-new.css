@@ -41,7 +41,7 @@ small { font-size: 13px; color: var(--muted); font-weight: normal; }
 .hint strong { display: block; color: var(--red); }
 
 /* ---------- 按钮与输入 ---------- */
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button, .time-nav a {
     min-height: 44px;
@@ -55,7 +55,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.primary:hover { background: var(--head); }
 label { display: block; font-size: 14px; color: var(--muted); }
 /* 字号不小于 16px，否则 iOS 聚焦时会放大页面 */
-input, select {
+input, select, textarea {
     display: block;
     width: 100%;
     min-width: 0;
@@ -112,6 +112,10 @@ select { -webkit-appearance: auto; appearance: auto; }
 .verdict { display: flex; gap: 12px; align-items: center; }
 .verdict h1 { font: bold 20px/1.45 var(--serif); }
 .verdict .level { flex: none; font-size: 17px; line-height: 34px; padding: 0 10px; }
+
+.ask-ai { display: grid; gap: 12px; }
+.ask-ai h1 { font: bold 20px/1.45 var(--serif); }
+.ask-ai textarea { height: auto; padding: 10px; line-height: 1.5; resize: vertical; }
 
 /* ---------- 盘 ---------- */
 .board { padding: 12px; }

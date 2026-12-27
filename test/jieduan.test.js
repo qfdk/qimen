@@ -105,14 +105,10 @@ test('门迫：门克宫记为门迫', () => {
     assert.match(a.explain, /门迫/);
 });
 
-test('空亡令吉凶力量减半', () => {
-    // 开门(金)入坎水(金生水,门生宫)+ 值符(吉神)：本应有正分
-    const normal = jd.analyzeGongDeep('1', basePan({ baMen: { '1': '开门' }, baShen: { '1': '值符' } }));
-    const empty = jd.analyzeGongDeep('1', basePan({ baMen: { '1': '开门' }, baShen: { '1': '值符' }, kongWangGong: ['1'] }));
-    assert.ok(normal.score > 0);
-    assert.equal(empty.score, normal.score * 0.5);
-    assert.equal(empty.kongWang, true);
-    assert.match(empty.explain, /空亡/);
+test('空亡在逐宫注释里写明', () => {
+    const a = jd.analyzeGongDeep('1', basePan({ baMen: { '1': '开门' }, baShen: { '1': '值符' }, kongWangGong: ['1'] }));
+    assert.equal(a.kongWang, true);
+    assert.match(a.explain, /空亡/);
 });
 
 test('驿马临宫标注', () => {
@@ -123,10 +119,11 @@ test('驿马临宫标注', () => {
 
 /* ---------- 整盘快照（端到端经 calculate） ---------- */
 
-test('凶门得宫生助不加分，受宫克则凶势减', () => {
-    const men = (g, name) => jd.analyzeGongDeep(g, basePan({ baMen: { [g]: name } })).score;
-    assert.ok(men('2', '死门') < men('3', '死门')); // 坤土比和更凶；震木克死门土，凶势减
-    assert.ok(men('8', '生门') > men('3', '生门')); // 吉门相反
+test('凶门得助则凶势更盛，受宫克则减；吉门得助则得力', () => {
+    const text = (g, name) => jd.analyzeGongDeep(g, basePan({ baMen: { [g]: name } })).explain;
+    assert.match(text('2', '死门'), /凶门得势/);
+    assert.match(text('3', '死门'), /凶势减轻/);
+    assert.match(text('8', '生门'), /吉门得力/);
 });
 
 test('天遁：生门合丙奇加地盘丁', () => {
@@ -136,22 +133,16 @@ test('天遁：生门合丙奇加地盘丁', () => {
 
 /* ---------- 整盘不变式：全年每个时辰、每类事 ---------- */
 
-test('任意时辰、任意事类都给出完整且自洽的解盘', () => {
-    const levels = ['da_ji', 'xiao_ji', 'ping', 'xiao_xiong', 'da_xiong'];
+test('任意时辰、任意事类：盘面完整，只注释不下结论', () => {
     for (let i = 0; i < 4380; i++) {
         const purpose = qimen.PURPOSES[i % qimen.PURPOSES.length];
-        const pan = qimen.calculate(new Date(2026, 0, 1, 2 * i, 30), { purpose, juMethod: qimen.JU_METHODS[i % 3], jiMethod: qimen.JI_METHODS[i % 2] });
-        const { analysis, jiuGongAnalysis } = pan;
+        const pan = qimen.calculate(new Date(2026, 0, 1, 2 * i, 30), { purpose, juMethod: qimen.JU_METHODS[i % 3], jiMethod: qimen.JI_METHODS[i % 2], birthYear: 1940 + i % 70 });
         const at = `${pan.basicInfo.date} ${purpose}`;
-
-        assert.ok(levels.includes(analysis.overallJiXiong), at);
-        assert.ok(Number.isFinite(analysis.score), at);
-        for (const role of analysis.roles) assert.ok(role.gong && role.gong !== '5', `${at} ${role.label}`);
-        // 吉方必为三吉门，且不空不迫
-        for (const g of analysis.goodGongs) {
-            const a = jiuGongAnalysis[g];
-            assert.ok(['休门', '生门', '开门'].includes(a.men) && !a.kongWang && !a.menPo, at);
-        }
+        assert.equal(pan.analysis, null, at);
+        for (const g of '12346789') assert.ok(!('score' in pan.jiuGongAnalysis[g]) && !pan.jiuGongAnalysis[g].jiXiongText, at);
+        // 年命落宫：天盘上确有此干
+        const { gong, gan } = pan.nianMing.self;
+        assert.ok(gong !== '5' && [pan.tianPan[gong], pan.jiuGongAnalysis[gong].jiGan].includes(gan), at);
         // 值符神随值符落宫，值使门在值使落宫
         assert.equal(pan.baShen[pan.zhiFuGong], '值符', at);
         assert.equal(pan.baMen[pan.zhiShiGong], pan.zhiShiMen, at);

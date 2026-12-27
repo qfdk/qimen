@@ -71,15 +71,26 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
             <label><%= otherName %>的出生年
                 <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="选填" value="<%= other ? other.year : '' %>">
             </label>
-            <button type="submit" class="primary">解盘</button>
+            <button type="submit" class="primary"><%= an ? '解盘' : '排盘' %></button>
             <p class="hint"><% if (!self && !other) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。</p>
         </form>
 
         <div class="layout">
+            <% if (an) { %>
             <section class="card verdict" aria-label="总断">
                 <span class="level <%= level(an.overallJiXiong) %>"><%= an.overallJiXiongText %></span>
                 <h1><%= an.summary %></h1>
             </section>
+            <% } else { %>
+            <section class="card ask-ai" aria-label="交给 AI 解盘">
+                <h1>把这个盘交给 AI 来解</h1>
+                <label>具体想问什么（选填）
+                    <textarea id="question" rows="3" maxlength="500" placeholder="如：下个月换工作合不合适"></textarea>
+                </label>
+                <button type="button" class="primary" id="copyPanBtn">复制盘面给 AI</button>
+                <p class="hint">复制后粘贴到你常用的 AI 对话里。写在这里的问题只留在你的浏览器，本站不会收到。</p>
+            </section>
+            <% } %>
 
             <section class="card board" aria-label="奇门盘">
                 <div class="time-nav">
@@ -93,17 +104,18 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
                     <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
                     <% }) %>
                 </div>
-                <p class="legend"><% if (self) { %><b>人</b>是你，<% } %><% if (other) { %><b>对</b>是<%= otherName %>，<% } %><b>用</b>是要看的事。红框为值符，蓝框为值使。点任一宫看详解。</p>
+                <p class="legend"><% if (self) { %><b>人</b>是你<%= other || an ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= an ? '，' : '。' %><% } %><% if (an) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
                 <dl class="facts">
                     <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
                     <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
                     <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，日柱<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
                     <dt>农历</dt><dd><%= qimen.basicInfo.lunarDate %></dd>
                 </dl>
-                <button type="button" class="copy" id="copyPanBtn">复制排盘与解说</button>
+                <% if (an) { %><button type="button" class="copy" id="copyPanBtn">复制排盘与解说</button><% } %>
             </section>
 
             <div class="reading">
+                <% if (an) { %>
                 <% if (an.steps) { %>
                 <section class="card">
                     <h2>推演过程</h2>
@@ -140,8 +152,9 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
                         <% }) %>
                     </ul>
                 </section>
+                <% } %>
 
-                <details class="card">
+                <details class="card"<%= an ? '' : ' open' %>>
                     <summary>全盘格局（<%= qimen.geju.length %>）</summary>
                     <% if (qimen.geju.length) { %>
                     <ul class="geju"><% qimen.geju.forEach(x => { %><li><span class="level <%= level(x.jiXiong) %>"><%= JX[x.jiXiong] %></span><strong><%= x.name %></strong>：<%= x.explain %></li><% }) %></ul>
@@ -152,7 +165,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
                     <summary>九宫详解</summary>
                     <% Object.values(qimen.jiuGongAnalysis).forEach(a => { %>
                     <section id="gong-<%= a.gongNumber %>" class="gong-detail">
-                        <h3><%= gongText(a.gongNumber) %> <small><%= a.direction %></small> <span class="level <%= level(a.jiXiong) %>"><%= a.jiXiongText %></span></h3>
+                        <h3><%= gongText(a.gongNumber) %> <small><%= a.direction %></small> <% if (a.jiXiongText) { %><span class="level <%= level(a.jiXiong) %>"><%= a.jiXiongText %></span><% } %></h3>
                         <p class="elements"><%= [a.shen, a.xing, a.men].filter(Boolean).join('，') %><%= a.men ? '。' : '' %>天盘<%= a.tianGan %><%= a.jiGan %>，地盘<%= a.diGan %><%= a.anGan ? '，暗干' + a.anGan : '' %></p>
                         <% if (a.factors.length) { %>
                         <ul>
@@ -167,7 +180,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
             </div>
         </div>
 
-        <footer>结论由固定规则算出，供学习和复盘参考，不能替代医疗、法律或投资方面的专业意见。</footer>
+        <footer><%= an ? '结论由固定规则算出，供学习和复盘参考，' : '盘面供学习和研究参考，AI 的解读也可能出错，' %>不能替代医疗、法律或投资方面的专业意见。</footer>
     </main>
 
     <dialog id="gongDialog" aria-label="宫位详解">
@@ -206,7 +219,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
     <dialog id="helpDialog" aria-labelledby="helpTitle">
         <div class="dialog-body">
             <h2 id="helpTitle">使用说明</h2>
-            <p>心里起了念头要问一件事，就用那个时辰起局。选好所问之事，填上出生年，再点“解盘”。问感情、合作填上对方的出生年，替人问病填病人的<%= purposes.includes('寻人') ? '，寻人填走失的人的' : '' %>。</p>
+            <p>心里起了念头要问一件事，就用那个时辰起局。选好所问之事，填上出生年，再点“<%= an ? '解盘' : '排盘' %>”。<%= an ? '' : '然后点“复制盘面给 AI”，粘贴到 AI 对话里请它分析。' %>问感情、合作填上对方的出生年，替人问病填病人的<%= purposes.includes('寻人') ? '，寻人填走失的人的' : '' %>。</p>
             <h3>盘上的字</h3>
             <ul>
                 <li><strong>三奇六仪：</strong>乙、丙、丁为三奇，戊、己、庚、辛、壬、癸为六仪，甲遁于六仪之下。</li>
