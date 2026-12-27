@@ -16,6 +16,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.disable('view cache');
 
 const DATE_RE = /^(\d{4})-\d{2}-\d{2}$/;
+const YEAR_RE = /^(1[89]|20)\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}(:\d{2})?$/;
 // 公历 1582 年改历，之前的日期换算口径不一，不支持
 const MIN_YEAR = 1600;
@@ -24,7 +25,7 @@ const MIN_YEAR = 1600;
  * 校验请求参数并排盘；参数有误时抛出带 status 的错误
  */
 function panFromRequest(req) {
-    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0]} = req.query;
+    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], birth = '', other = ''} = req.query;
     const reject = (message) => {
         throw Object.assign(new Error(message), {status: 400});
     };
@@ -33,6 +34,11 @@ function panFromRequest(req) {
     if (!qimen.PURPOSES.includes(purpose)) reject('不支持的所问之事');
     if (!qimen.JU_METHODS.includes(juMethod)) reject('不支持的定局方法');
     if (!qimen.JI_METHODS.includes(jiMethod)) reject('不支持的寄宫方法');
+    const [birthYear, otherYear] = [birth, other].map(year => {
+        if (year === '') return undefined;
+        if (!YEAR_RE.test(year)) reject('无效的出生年');
+        return Number(year);
+    });
 
     let date;
     if (dateStr || timeStr) {
@@ -43,7 +49,7 @@ function panFromRequest(req) {
     } else {
         date = resolveUserDate(req.headers.cookie);
     }
-    return {date, pan: qimen.calculate(date, {purpose, juMethod, jiMethod})};
+    return {date, pan: qimen.calculate(date, {purpose, juMethod, jiMethod, birthYear, otherYear})};
 }
 
 /**
@@ -60,6 +66,8 @@ function linkBuilder(date, pan) {
             purpose: pan.basicInfo.purpose,
             ju: pan.basicInfo.juMethod,
             ji: pan.basicInfo.jiMethod,
+            ...(pan.nianMing.self && {birth: pan.nianMing.self.year}),
+            ...(pan.nianMing.other && {other: pan.nianMing.other.year}),
             ...changes
         });
         return `/custom?${query}`;

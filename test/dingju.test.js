@@ -155,3 +155,26 @@ test('阴阳分寄：阳遁旬首在中五，值符天禽、值使生门；落�
     const first = find('yang', '5', '甲子', TEACHING);
     assert.deepEqual([first.zhiFuGong, first.zhiShiGong, first.jiuXing['8']], ['8', '8', '禽任']);
 });
+
+test('空亡、驿马以日柱查；一宫只空一支时须阴阳相合', () => {
+    // 戊申日寅卯空：震宫只含卯，必空；艮宫地盘乙属阴，配丑不配寅，不空。申日马在寅
+    const p = pan('2008-09-05T14:00:00', TEACHING);
+    assert.deepEqual(p.kongWangZhi, ['寅', '卯']);
+    assert.deepEqual(p.kongWangGong, ['3']);
+    assert.deepEqual(p.maStar, { zhi: '寅', gong: '8' });
+});
+
+test('年命：甲年取旬首所遁六仪', () => {
+    const { nianMing } = pan('2008-09-05T14:00:00', { birthYear: 1984, otherYear: 1945 });
+    assert.deepEqual(nianMing.self, { year: 1984, ganZhi: '甲子', gan: '戊', zhi: '子' });
+    assert.deepEqual(nianMing.other, { year: 1945, ganZhi: '乙酉', gan: '乙', zhi: '酉' });
+    assert.throws(() => pan('2008-09-05T14:00:00', { birthYear: 1984.5 }));
+});
+
+test('板书盘：2008-03-04 戌时，只有茅山法得阳三局', () => {
+    const p = pan('2008-03-04T20:00:00', TEACHING);
+    assert.equal(p.juShu.fullName, '阳遁3局（雨水下元）');
+    assert.deepEqual([p.zhiFuXing, p.zhiShiMen], ['天任', '生门']);
+    const at = g => [p.baShen[g], p.jiuXing[g], p.baMen[g], p.tianPan[g], p.diPan[g]].join('');
+    assert.deepEqual(['8', '3', '1'].map(at), ['六合天英景门丁癸', '白虎天芮死门乙戊', '太阴天辅杜门己丙']);
+});

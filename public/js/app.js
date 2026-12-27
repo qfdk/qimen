@@ -151,6 +151,10 @@ function buildCopyText(pan) {
     an.roles.forEach(function(r) {
         L.push('- ' + r.label + '：落' + r.gongName + r.gong + '宫（' + r.direction + '），' + r.jiXiongText + (r.kongWang ? '，空亡' : ''));
     });
+    (an.steps || []).forEach(function(s) {
+        L.push('■ ' + s.title);
+        s.lines.forEach(function(l) { L.push('  - ' + l.text + (l.basis ? '〔' + l.basis + '〕' : '')); });
+    });
     if (an.relations.length) L.push('生克：' + an.relations.map(function(r) { return r.text; }).join('；'));
     if (an.timing.length) L.push('应期：' + an.timing.join('；'));
     an.suggestions.forEach(function(s, i) {

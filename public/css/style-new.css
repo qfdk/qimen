@@ -364,3 +364,9 @@ a.gong:hover, a.gong:focus { background-color: #f3f7fb; }
     .gong-content > div { font-size: 16px; }
     .gong-content > .gong-jigan { font-size: 13px; }
 }
+
+.step-list { padding-left: 20px; }
+.step-list > li { margin-bottom: 10px; }
+.step-list ul { padding-left: 18px; }
+.step-basis { display: block; color: #666; font-size: 12px; }
+.birth-hint { margin-bottom: 10px; }

@@ -4,7 +4,7 @@ const { JIU_GONG, JIU_XING, BA_MEN, BA_SHEN, GAN_WUXING } = constants;
 const a = qimen.jiuGongAnalysis[g];
 const wx = el => (el ? 'wuxing-' + el : '');
 const marks = [];
-for (const [key, mark] of [['self', '人'], ['matter', '事'], ['yong', '用']]) {
+for (const [key, mark] of [['self', '人'], ['other', '对'], ['yong', '用']]) {
     if (qimen.analysis.roles.some(r => r.key === key && r.gong === g)) marks.push(mark);
 }
 %>

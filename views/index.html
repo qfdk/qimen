@@ -88,7 +88,7 @@
                         <dt>农历</dt><dd><%= qimen.basicInfo.lunarDate %></dd>
                         <dt>四柱</dt><dd class="si-zhu"><%= qimen.siZhu.year %>年 <%= qimen.siZhu.month %>月 <%= qimen.siZhu.day %>日 <%= qimen.siZhu.time %>时</dd>
                         <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
-                        <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
+                        <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，日柱<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
                         <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
                     </dl>
                     <div class="pan-grid">
@@ -96,13 +96,16 @@
                         <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
                         <% }) %>
                     </div>
-                    <p class="pan-legend"><% if (an.roles.some(r => r.key === 'self')) { %>“人”为你，“事”为所问之事，<% } %>“用”为用神。带下划线的是值符星和值使门。点宫格可看详解。</p>
+                    <p class="pan-legend"><% if (an.roles.some(r => r.key === 'self')) { %>“人”为你，<% } %><% if (an.roles.some(r => r.key === 'other')) { %>“对”为对方或当事人，<% } %>“用”为用神。带下划线的是值符星和值使门。点宫格可看详解。</p>
                 </div>
             </div>
 
             <div class="col-md-6">
                 <div class="panel panel-default verdict">
                     <div class="panel-body">
+                        <% if (!qimen.nianMing.self) { %>
+                        <p class="birth-hint">填上出生年，才能看出盘中哪一宫是你。<a href="#" data-toggle="modal" data-target="#customPanModal">去填写</a></p>
+                        <% } %>
                         <h2 class="verdict-title">
                             <span class="label label-<%= levelLabel(an.overallJiXiong) %>"><%= an.overallJiXiongText %></span>
                             <%= an.summary %>
@@ -121,6 +124,17 @@
                             </tbody>
                         </table>
 
+                        <% if (an.steps) { %>
+                        <h3>推演过程</h3>
+                        <ol class="step-list">
+                            <% an.steps.forEach(s => { %>
+                            <li><strong><%= s.title %></strong>
+                                <ul><% s.lines.forEach(l => { %><li><%= l.text %><% if (l.basis) { %><span class="step-basis"><%= l.basis %></span><% } %></li><% }) %></ul>
+                            </li>
+                            <% }) %>
+                        </ol>
+
+                        <% } %>
                         <% if (an.relations.length) { %>
                         <h3>生克关系</h3>
                         <ul>
@@ -205,6 +219,16 @@
                         <select class="form-control" id="purpose" name="purpose">
                             <% purposes.forEach(p => { %><option<%= p === qimen.basicInfo.purpose ? ' selected' : '' %>><%= p %></option><% }) %>
                         </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="birth">你的出生年</label>
+                        <input type="number" class="form-control" id="birth" name="birth" min="1800" max="2099" value="<%= qimen.nianMing.self ? qimen.nianMing.self.year : '' %>">
+                        <p class="help-block">公历年份。立春（2 月 4 日前后）以前出生的，填上一年。</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="other">对方或当事人的出生年（选填）</label>
+                        <input type="number" class="form-control" id="other" name="other" min="1800" max="2099" value="<%= qimen.nianMing.other ? qimen.nianMing.other.year : '' %>">
+                        <p class="help-block">问感情、合作填对方；替人问病填病人。</p>
                     </div>
                     <div class="form-group">
                         <label for="ju">定局方法</label>
