@@ -7,37 +7,6 @@ body {
     color: #333;
 }
 
-/* 页面标题 */
-.page-title {
-    margin: 15px 0;
-    color: #333;
-    font-weight: bold;
-}
-
-/* 基本信息显示 */
-.basic-info {
-    background-color: #fff;
-    border-radius: 5px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    margin-bottom: 20px;
-    padding: 15px;
-    text-align: left;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-}
-
-.info-item {
-    width: 48%;
-    margin-bottom: 10px;
-    padding: 5px;
-    border-bottom: 1px dashed #eee;
-}
-
-.info-item strong {
-    color: #555;
-}
-
 /* 奇门盘样式 */
 .qimen-pan {
     margin: 0 auto 30px;
@@ -45,12 +14,6 @@ body {
     background-color: #fff;
     border-radius: 5px;
     box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-}
-
-.pan-outer {
-    position: relative;
-    width: 100%;
-    margin: 0 auto;
 }
 
 /* 九宫格网格 */
@@ -85,28 +48,6 @@ body {
     border-bottom: none;
 }
 
-/* 宫位吉凶颜色 - 暂时去掉背景色 */
-.gong.da_ji {
-    background-color: #fff;
-}
-
-.gong.xiao_ji {
-    background-color: #fff;
-}
-
-.gong.ping {
-    background-color: #fff;
-}
-
-.gong.xiao_xiong {
-    background-color: #fff;
-}
-
-.gong.da_xiong {
-    background-color: #fff;
-}
-
-
 /* 值符值使下划线标记 */
 .gong.zhifu .gong-jiuxing {
     text-decoration: underline;
@@ -127,8 +68,8 @@ body {
     grid-template-rows: 1fr 1fr 1fr 1fr;
     grid-template-areas:
         "gong-dizhi  gong-bashen  gong-tianganfang"
-        "gong-dizhi2 gong-jiuxing gong-tianganfang2"
-        "gong-gongname2 gong-bamen gong-tiangan"
+        "gong-roles gong-jiuxing gong-jigan"
+        "gong-roles gong-bamen gong-tiangan"
         "gong-gongname gong-number gong-dipan";
     height: 100%;
     width: 100%;
@@ -146,17 +87,6 @@ body {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-}
-
-/* 地支2 - 左中上灰色 */
-.gong-dizhi2 {
-    grid-area: gong-dizhi2;
-    text-align: left;
-    font-size: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    visibility: hidden;
 }
 
 /* 八神 - 中上位置 */
@@ -180,17 +110,6 @@ body {
     justify-content: center;
     align-items: center;
     gap: 2px;
-}
-
-/* 天干方位2 - 右中上灰色 */
-.gong-tianganfang2 {
-    grid-area: gong-tianganfang2;
-    text-align: right;
-    font-size: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    visibility: hidden;
 }
 
 /* 八门 - 中间位置 */
@@ -232,17 +151,6 @@ body {
     align-items: flex-end;
     justify-content: flex-start;
     padding-bottom: 2px;
-}
-
-/* 宫位名2 - 左中位置 */
-.gong-gongname2 {
-    grid-area: gong-gongname2;
-    text-align: left;
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    visibility: hidden;
 }
 
 /* 宫位数字 - 中下位置 */
@@ -299,71 +207,9 @@ body {
     background-color: #FFEB3B; /* 黄色圆形标记 */
 }
 
-.grey-circle {
-    background-color: #E0E0E0; /* 灰色圆形标记 */
-}
-
 .green-circle {
     background-color: #4CAF50; /* 绿色圆形标记 - 马星 */
     color: white;
-}
-
-/* 天盘干方框标记 - 日柱旬首六仪 */
-.gong-tiangan.tianpan-boxed {
-    border: 2px solid;
-    border-radius: 3px;
-    padding: 1px 4px;
-}
-
-/* 五行边框颜色 */
-.border-mu { border-color: #4CAF50 !important; }    /* 木-绿色 */
-.border-huo { border-color: #F44336 !important; }   /* 火-红色 */
-.border-tu { border-color: #996633 !important; }    /* 土-褐土色 */
-.border-jin { border-color: #FF8109 !important; }   /* 金-橙金色 */
-.border-shui { border-color: #2196F3 !important; }  /* 水-蓝色 */
-
-/* 图例 */
-.pan-legend {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 15px;
-    padding: 10px;
-    background-color: #f9f9f9;
-    border-radius: 4px;
-}
-
-.legend-item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-}
-
-.legend-label {
-    font-weight: bold;
-    color: #555;
-    font-size: 14px;
-    min-width: 80px;
-}
-
-.legend-box {
-    padding: 2px 6px;
-    border: 1px solid #ddd;
-    border-radius: 3px;
-    background-color: #fff;
-    text-align: center;
-    font-size: 12px;
-}
-
-/* 宫位详解 */
-.gong-details {
-    display: flex;
-    flex-wrap: wrap;
-}
-
-.gong-details .col-md-4 {
-    margin-bottom: 15px;
 }
 
 /* 面板样式 */
@@ -391,175 +237,12 @@ body {
     border-top: 1px solid #e7e7e7;
 }
 
-/* 响应式调整 */
-@media (max-width: 768px) {
-    .info-item {
-        width: 100%;
-    }
-
-    .item {
-        font-size: 14px;
-    }
-
-    .legend-label {
-        min-width: 70px;
-        font-size: 13px;
-    }
-
-    .legend-box {
-        font-size: 11px;
-        padding: 2px 4px;
-    }
-}
-
-@media (max-width: 480px) {
-    .item {
-        font-size: 12px;
-    }
-
-    .legend-label {
-        min-width: 100%;
-        margin-bottom: 3px;
-    }
-
-    .legend-box {
-        font-size: 11px;
-    }
-}
-
-/* 标签样式 */
-.label-da_ji, .da_ji {
-    background-color: #4CAF50;
-    color: white !important;
-}
-
-.label-xiao_ji, .xiao_ji {
-    background-color: #8BC34A;
-    color: white !important;
-}
-
-.label-ping, .ping {
-    background-color: #fff;
-    color: #333 !important;
-}
-
-.label-xiao_xiong, .xiao_xiong {
-    background-color: #FF9800;
-    color: white !important;
-}
-
-.label-da_xiong, .da_xiong {
-    background-color: #F44336;
-    color: white !important;
-}
-
-
 /* 五行属性颜色 */
 .wuxing-mu { color: #4CAF50 !important; }    /* 木-绿色 */
 .wuxing-huo { color: #F44336 !important; }   /* 火-红色 */
 .wuxing-tu { color: #996633 !important; }    /* 土-褐土色 */
 .wuxing-jin { color: #FF8109 !important; }   /* 金-橙金色 */
 .wuxing-shui { color: #2196F3 !important; }  /* 水-蓝色 */
-.wuxing-purple { color: #9C27B0 !important; } /* 特殊-紫色 */
-
-
-/* 奇门专用颜色 */
-.tian-gan {
-    color: #4CAF50; /* 天干颜色 */
-}
-
-.di-zhi {
-    color: #666; /* 地支颜色-灰色 */
-}
-
-.separator-line {
-    height: 1px;
-    width: 100%;
-    background-color: #ddd;
-    margin: 5px 0;
-}
-
-/* 辅助颜色样式 */
-.text-center {
-    text-align: center;
-}
-
-.font-bold {
-    font-weight: bold;
-}
-
-.font-small {
-    font-size: 10px;
-}
-
-/* 界面紧凑化样式 */
-body {
-    padding-top: 50px;
-    padding-bottom: 40px;
-}
-.page-title {
-    margin: 10px 0;
-    font-size: 22px;
-}
-.basic-info {
-    padding: 10px;
-    margin-bottom: 15px;
-}
-.info-item {
-    width: 32%;
-    margin-bottom: 5px;
-    padding: 3px;
-}
-.qimen-pan {
-    padding: 10px;
-    margin-bottom: 20px;
-}
-.pan-grid {
-    gap: 0;
-}
-.panel {
-    margin-bottom: 15px;
-}
-.panel-body {
-    padding: 10px;
-}
-.gong-details .col-md-4 {
-    padding-left: 5px;
-    padding-right: 5px;
-    margin-bottom: 10px;
-}
-.gong-details .panel-body {
-    padding: 8px;
-}
-.gong-details .panel-body p {
-    margin-bottom: 5px;
-}
-.gong-explain {
-    font-size: 12px;
-    margin-top: 3px;
-    line-height: 1.4;
-}
-.suggestion-list li {
-    margin-bottom: 4px;
-}
-.footer {
-    height: 40px;
-    padding-top: 10px;
-}
-
-@media (max-width: 992px) {
-    .info-item {
-        width: 49%;
-    }
-}
-.copy-btn-row {
-    margin: 18px 0 6px;
-}
-.copy-btn-row .btn {
-    padding: 8px 22px;
-    font-size: 15px;
-}
-
 /* 复制结果轻提示：固定定位，不参与文档流，点击时不会挤动页面 */
 /* 注意类名前缀 qm-，避开 bootstrap 的 .show/.in/.fade 等工具类 */
 .qm-toast {
@@ -589,4 +272,95 @@ body {
 }
 .qm-toast-err {
     background-color: rgba(201, 48, 44, .95);
+}
+
+/* ---------- 页面布局 ---------- */
+.pan-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 12px 0;
+}
+.purpose-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+}
+.purpose-tabs strong { margin-right: 6px; }
+.purpose-tabs a {
+    padding: 5px 9px;
+    color: #333;
+    border-bottom: 2px solid transparent;
+}
+.purpose-tabs a:hover { text-decoration: none; border-color: #bbb; }
+.purpose-tabs a.active { font-weight: bold; color: #23527c; border-color: #337ab7; }
+
+.basic-info {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    max-width: 480px;
+    margin: 0 auto 12px;
+}
+.basic-info dt { color: #666; font-weight: normal; }
+.basic-info dd { margin: 0; }
+.si-zhu { font-weight: bold; }
+
+a.gong, a.gong:hover, a.gong:focus { color: inherit; text-decoration: none; }
+a.gong:hover, a.gong:focus { background-color: #f3f7fb; }
+.gong-roles {
+    grid-area: gong-roles;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 2px;
+}
+.gong-roles span {
+    padding: 0 3px;
+    font-size: 12px;
+    line-height: 17px;
+    color: #fff;
+    background-color: #337ab7;
+    border-radius: 2px;
+}
+.gong-jigan {
+    grid-area: gong-jigan;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    font-size: 14px;
+}
+.pan-legend { max-width: 480px; margin: 10px auto 0; color: #666; font-size: 12px; }
+
+.verdict-title { margin: 4px 0 14px; font-size: 20px; line-height: 1.5; }
+.verdict h3 { margin: 14px 0 6px; font-size: 15px; font-weight: bold; }
+.verdict ul, .geju-list { padding-left: 18px; }
+.verdict li, .geju-list li { margin-bottom: 5px; line-height: 1.6; }
+
+.gong-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px 28px;
+}
+/* Bootstrap 的清浮动伪元素会占掉一个网格单元 */
+.gong-details::before, .gong-details::after { display: none; }
+/* 顶部导航固定，锚点定位时让出高度 */
+.gong-detail { scroll-margin-top: 64px; }
+.gong-detail:target h4 { background-color: #fff3cd; }
+.gong-detail h4 { margin: 0 0 6px; padding: 3px 0; }
+.gong-detail ul { padding-left: 18px; margin: 0; }
+.gong-detail li { line-height: 1.6; }
+.gong-elements { margin-bottom: 4px; color: #555; }
+.factor-ji::marker { color: #3c8c40; }
+.factor-xiong::marker { color: #d32f2f; }
+
+@media (max-width: 480px) {
+    .gong-details { grid-template-columns: 1fr; }
+    .qimen-pan { padding: 8px; }
+    .gong-content > div { font-size: 16px; }
+    .gong-content > .gong-jigan { font-size: 13px; }
 }

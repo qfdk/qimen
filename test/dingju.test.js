@@ -1,0 +1,99 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+
+const qimen = require('../lib/qimen');
+const { dingJu } = require('../lib/dingju');
+
+const pan = (s, options) => qimen.calculate(new Date(s), options);
+
+test('年柱以立春换年，不以春节换年', () => {
+    // 2026 立春 02-04，春节 02-17
+    assert.equal(pan('2026-02-10T12:00:00').siZhu.year, '丙午');
+    assert.equal(pan('2026-02-03T12:00:00').siZhu.year, '乙巳');
+});
+
+test('23 点起换日，日柱与时柱同步', () => {
+    const before = pan('2026-06-14T22:30:00').siZhu;
+    const after = pan('2026-06-14T23:30:00').siZhu;
+    const next = pan('2026-06-15T00:30:00').siZhu;
+    assert.equal(before.day, '己未');
+    assert.equal(after.day, '庚申');
+    assert.equal(after.time, '丙子');
+    assert.deepEqual(after, next);
+});
+
+test('置闰法超神：符头先到即用未到之节气', () => {
+    // 己酉上元符头 06-04，芒种 06-05 23:48 交节
+    const ju = dingJu(new Date('2026-06-04T12:00:00'), '置闰');
+    assert.equal(ju.jieQiName, '芒种');
+    assert.equal(ju.number, '6');
+    assert.equal(ju.state, '超神');
+});
+
+test('拆补法以精确交节时刻换局', () => {
+    assert.equal(dingJu(new Date('2026-06-05T16:52:00'), '拆补').jieQiName, '小满');
+    assert.equal(dingJu(new Date('2026-06-05T23:50:00'), '拆补').jieQiName, '芒种');
+});
+
+test('2024 年闰大雪：超神满九日，大雪三元重用一次', () => {
+    // 己酉 11-26 起大雪正局，甲子 12-11 起闰大雪，己卯 12-26 才起冬至
+    const at = d => dingJu(new Date(d + 'T12:00:00'), '置闰');
+    assert.deepEqual([at('2024-11-27').jieQiName, at('2024-11-27').state], ['大雪', '超神']);
+    assert.deepEqual([at('2024-12-12').jieQiName, at('2024-12-12').state], ['大雪', '置闰']);
+    assert.equal(at('2024-12-25').jieQiName, '大雪');
+    assert.deepEqual([at('2024-12-27').jieQiName, at('2024-12-27').state], ['冬至', '接气']);
+});
+
+test('置闰法全程连续：每元五日，节气依次推进，只在芒种大雪重复', () => {
+    const order = ['冬至', '小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种',
+        '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪'];
+    let prev = null;
+    let run = 0;
+    for (let i = 0; i < 365 * 6; i++) {
+        const ju = dingJu(new Date(2022, 0, 1 + i, 12), '置闰');
+        if (prev && ju.jieQiName !== prev) {
+            assert.equal(order.indexOf(ju.jieQiName), (order.indexOf(prev) + 1) % 24, `${prev}→${ju.jieQiName}`);
+            run = 0;
+        }
+        run++;
+        assert.ok(run <= 15 || ['芒种', '大雪'].includes(ju.jieQiName), `${ju.jieQiName} 超过 15 日`);
+        assert.ok(run <= 30);
+        prev = ju.jieQiName;
+    }
+});
+
+/* 中五宫：在全年盘中按局数与时柱找到对应的盘 */
+function find(type, number, time) {
+    for (let i = 0; i < 4400; i++) {
+        const p = qimen.calculate(new Date(2026, 0, 1, 2 * i, 30));
+        if (p.juShu.type === type && p.juShu.number === number && p.siZhu.time === time) return p;
+    }
+    throw new Error('未找到');
+}
+
+test('《遁甲演义》例：阳三局丙寅时，中五庚随天禽加地盘己于四宫，为刑格', () => {
+    const p = find('yang', '3', '丙寅');
+    assert.equal(p.zhiFuXing, '天冲');
+    assert.equal(p.zhiFuGong, '1');
+    assert.deepEqual(p.tianPanJi, { gong: '4', gan: '庚' });
+    assert.equal(p.jiuXing['4'], '禽芮');
+    assert.equal(p.diPan['4'], '己');
+    assert.ok(p.geju.some(g => g.gong === '4' && g.explain.includes('天盘庚加地盘己')));
+});
+
+test('《遁甲演义》例：阳五局庚午时，甲子在中五，值符天禽加七宫，值使死门', () => {
+    const p = find('yang', '5', '庚午');
+    assert.equal(p.zhiFuXing, '天禽');
+    assert.equal(p.zhiFuYuanGong, '5');
+    assert.equal(p.zhiFuGong, '7');
+    assert.equal(p.zhiShiMen, '死门');
+    // 自中五起甲子，顺数 乙丑6 丙寅7 丁卯8 戊辰9 己巳1 庚午2
+    assert.equal(p.zhiShiGong, '2');
+});
+
+test('参数有误时抛错，不返回残缺的盘', () => {
+    assert.throws(() => qimen.calculate(new Date('bad')));
+    assert.throws(() => pan('2026-06-05T12:00:00', { juMethod: '乱写' }));
+});

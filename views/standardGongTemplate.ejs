@@ -1,172 +1,28 @@
-<!-- 宫位内容标准模板 -->
-<div class="gong-content">
-    <!-- 地支 - 左上角灰色 -->
-    <% var displayDiZhi = typeof diZhi !== 'undefined' ? diZhi : ''; %>
-    <div class="gong-dizhi di-zhi"><%= displayDiZhi %></div>
-    
-    <!-- 地支2 - 隐藏元素 -->
-    <div class="gong-dizhi2"></div>
-    
-    <!-- 八神 - 中上位置 -->
-    <%
-    var displayBaShen = typeof baShen !== 'undefined' ? baShen : '';
-    var shenColor = "";
-    if (displayBaShen === '值符') {
-        shenColor = "wuxing-mu";    // 木
-    } else if (displayBaShen === '腾蛇') {
-        shenColor = "wuxing-huo";   // 火
-    } else if (displayBaShen === '太阴') {
-        shenColor = "wuxing-jin";   // 金
-    } else if (displayBaShen === '六合') {
-        shenColor = "wuxing-mu";    // 木
-    } else if (displayBaShen === '白虎') {
-        shenColor = "wuxing-jin";   // 金
-    } else if (displayBaShen === '玄武') {
-        shenColor = "wuxing-shui";  // 水
-    } else if (displayBaShen === '九地') {
-        shenColor = "wuxing-tu";    // 土
-    } else if (displayBaShen === '九天') {
-        shenColor = "wuxing-jin";   // 金
-    }
-    %>
-    <div class="gong-bashen <%= shenColor %>"><%= displayBaShen %></div>
-    
-    <!-- 天干方位 - 右上角标记区域 -->
-    <%
-    var circleType = typeof emptyType !== 'undefined' ? emptyType : '';
-    var circleContent = typeof emptyContent !== 'undefined' ? emptyContent : '空';
-    var showCircle = typeof showEmptyCircle !== 'undefined' ? showEmptyCircle : false;
-    var showMaStar = typeof showMaStar !== 'undefined' ? showMaStar : false;
-    %>
-    <div class="gong-tianganfang">
-        <% if (showMaStar) { %><span class="circle-mark green-circle">马</span><% } %>
-        <% if (showCircle) { %><span class="circle-mark <%= circleType === 'gray' ? 'grey-circle' : 'yellow-circle' %>"><%= circleContent %></span><% } %>
+<%# 单宫：左上暗干，右上空亡/驿马，左中解盘角色，右侧天盘干（含寄干），右下地盘干 %>
+<%
+const { JIU_GONG, JIU_XING, BA_MEN, BA_SHEN, GAN_WUXING } = constants;
+const a = qimen.jiuGongAnalysis[g];
+const wx = el => (el ? 'wuxing-' + el : '');
+const marks = [];
+for (const [key, mark] of [['self', '人'], ['matter', '事'], ['yong', '用']]) {
+    if (qimen.analysis.roles.some(r => r.key === key && r.gong === g)) marks.push(mark);
+}
+%>
+<a class="gong gong<%= g %> <%= g === qimen.zhiFuGong ? 'zhifu' : '' %> <%= g === qimen.zhiShiGong ? 'zhishi' : '' %>" href="#gong-<%= g %>">
+    <div class="gong-content">
+        <div class="gong-dizhi" title="暗干"><%= a.anGan %></div>
+        <div class="gong-bashen <%= a.shen ? wx(BA_SHEN[a.shen].element) : '' %>"><%= a.shen %></div>
+        <div class="gong-tianganfang">
+            <% if (a.yiMa) { %><span class="circle-mark green-circle" title="驿马">马</span><% } %>
+            <% if (a.kongWang) { %><span class="circle-mark yellow-circle" title="空亡">空</span><% } %>
+        </div>
+        <div class="gong-roles"><% marks.forEach(m => { %><span><%= m %></span><% }) %></div>
+        <div class="gong-jiuxing <%= a.xing ? wx(JIU_XING[a.xing].element) : '' %>"><%= a.xing %></div>
+        <div class="gong-bamen <%= a.men ? wx(BA_MEN[a.men].element) : '' %>"><%= a.men %></div>
+        <div class="gong-jigan <%= wx(GAN_WUXING[a.jiGan]) %>" title="随天禽寄行的中五宫天干"><%= a.jiGan %></div>
+        <div class="gong-tiangan <%= wx(GAN_WUXING[a.tianGan]) %>" title="天盘干"><%= a.tianGan %></div>
+        <div class="gong-gongname <%= wx(a.element) %>"><%= a.gongName %></div>
+        <div class="gong-number"><%= JIU_GONG[g].cn %></div>
+        <div class="gong-dipan <%= wx(GAN_WUXING[a.diGan]) %>" title="地盘干"><%= a.diGan %></div>
     </div>
-    
-    <!-- 天干方位2 - 隐藏元素 -->
-    <div class="gong-tianganfang2"></div>
-    
-    <!-- 八门 - 中间位置 -->
-    <% 
-    var displayBaMen = typeof baMen !== 'undefined' ? baMen : '';
-    var menColor = "";
-    if (displayBaMen === '休门') {
-        menColor = "wuxing-shui";
-    } else if (displayBaMen === '生门') {
-        menColor = "wuxing-tu";
-    } else if (displayBaMen === '伤门') {
-        menColor = "wuxing-mu";
-    } else if (displayBaMen === '杜门') {
-        menColor = "wuxing-mu";
-    } else if (displayBaMen === '景门') {
-        menColor = "wuxing-huo";
-    } else if (displayBaMen === '死门') {
-        menColor = "wuxing-tu";
-    } else if (displayBaMen === '惊门') {
-        menColor = "wuxing-jin";
-    } else if (displayBaMen === '开门') {
-        menColor = "wuxing-jin";
-    }
-    %>
-    <div class="gong-bamen <%= menColor %>"><%= displayBaMen %></div>
-    
-    <!-- 宫位名2 - 隐藏元素 -->
-    <div class="gong-gongname2"></div>
-    
-    <!-- 九星 - 居中显示 -->
-    <%
-    var displayJiuXing = typeof jiuXing !== 'undefined' ? jiuXing : '';
-    var xingColor = "";
-    if (displayJiuXing.includes('天蓬')) {
-        xingColor = "wuxing-shui";
-    } else if (displayJiuXing.includes('天冲')) {
-        xingColor = "wuxing-mu";
-    } else if (displayJiuXing.includes('天辅')) {
-        xingColor = "wuxing-mu";
-    } else if (displayJiuXing.includes('天英')) {
-        xingColor = "wuxing-huo";
-    } else if (displayJiuXing.includes('天柱')) {
-        xingColor = "wuxing-jin";
-    } else if (displayJiuXing.includes('天心')) {
-        xingColor = "wuxing-jin";
-    } else if (displayJiuXing.includes('天芮') || displayJiuXing.includes('天禽') || displayJiuXing.includes('天任') || displayJiuXing.includes('禽') || displayJiuXing.includes('芮')) {
-        xingColor = "wuxing-tu";
-    }
-    %>
-    <div class="gong-jiuxing <%= xingColor %>">
-        <%= displayJiuXing %>
-    </div>
-    
-    <!-- 天干 - 右侧显示 -->
-    <%
-    var displayTianPan = typeof tianPan !== 'undefined' ? tianPan : '';
-    var displayDayXunShou = typeof dayXunShou !== 'undefined' ? dayXunShou : '';
-    var tianpanColor = "";
-    var tianpanBorderColor = "";
-    if (displayTianPan === '戊' || displayTianPan === '己') {
-        tianpanColor = "wuxing-tu";
-        tianpanBorderColor = "border-tu";
-    } else if (displayTianPan === '庚' || displayTianPan === '辛') {
-        tianpanColor = "wuxing-jin";
-        tianpanBorderColor = "border-jin";
-    } else if (displayTianPan === '壬' || displayTianPan === '癸') {
-        tianpanColor = "wuxing-shui";
-        tianpanBorderColor = "border-shui";
-    } else if (displayTianPan === '丁' || displayTianPan === '丙') {
-        tianpanColor = "wuxing-huo";
-        tianpanBorderColor = "border-huo";
-    } else if (displayTianPan === '乙' || displayTianPan === '甲') {
-        tianpanColor = "wuxing-mu";
-        tianpanBorderColor = "border-mu";
-    }
-
-    // 在某些特殊情况下，天盘干可能不存在
-    var isEmpty = !displayTianPan || displayTianPan === '';
-    // 判断是否为日柱旬首六仪
-    var isDayXunShou = displayTianPan && displayDayXunShou && displayTianPan === displayDayXunShou;
-    %>
-    <div class="gong-tiangan <%= tianpanColor %> <%= isDayXunShou ? 'tianpan-boxed ' + tianpanBorderColor : '' %>"><%= !isEmpty ? displayTianPan : '' %></div>
-    
-    <!-- 宫位名 - 左下角 -->
-    <% 
-    var displayGongName = typeof gongName !== 'undefined' ? gongName : '';
-    var gongColor = "";
-    if (displayGongName === '震' || displayGongName === '巽') {
-        gongColor = "wuxing-mu";
-    } else if (displayGongName === '离') {
-        gongColor = "wuxing-huo";
-    } else if (displayGongName === '坤' || displayGongName === '艮' || displayGongName === '中') {
-        gongColor = "wuxing-tu";
-    } else if (displayGongName === '乾' || displayGongName === '兑') {
-        gongColor = "wuxing-jin";
-    } else if (displayGongName === '坎') {
-        gongColor = "wuxing-shui";
-    }
-    %>
-    <div class="gong-gongname <%= gongColor %>"><%= displayGongName %></div>
-    
-    <!-- 宫位数字 - 中下位置 -->
-    <% var displayGongNumber = typeof gongNumber !== 'undefined' ? gongNumber : ''; %>
-    <div class="gong-number"><%= displayGongNumber %></div>
-    
-    <!-- 地盘干 - 右下角 -->
-    <% 
-    var displayDiPan = typeof diPan !== 'undefined' ? diPan : '';
-    var dipanColor = "";
-    if (displayDiPan === '戊' || displayDiPan === '己') {
-        dipanColor = "wuxing-tu";
-    } else if (displayDiPan === '庚' || displayDiPan === '辛') {
-        dipanColor = "wuxing-jin";
-    } else if (displayDiPan === '壬' || displayDiPan === '癸') {
-        dipanColor = "wuxing-shui";
-    } else if (displayDiPan === '丁' || displayDiPan === '丙') {
-        dipanColor = "wuxing-huo";
-    } else if (displayDiPan === '乙' || displayDiPan === '甲') {
-        dipanColor = "wuxing-mu";
-    }
-    
-    // 地盘干应该总是存在的，但做一个空值检查
-    var isEmptyDiPan = !displayDiPan || displayDiPan === '';
-    %>
-    <div class="gong-dipan <%= dipanColor %>"><%= !isEmptyDiPan ? displayDiPan : '' %></div>
-</div>
+</a>

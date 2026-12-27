@@ -29,11 +29,6 @@
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="css/bootstrap.min.css">
     <link rel="stylesheet" href="css/style-new.css">
-    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
-    <!--[if lt IE 9]>
-    <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.3/html5shiv.js"></script>
-    <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
-    <![endif]-->
 </head>
 
 <body>
@@ -50,7 +45,7 @@
 
         <div class="collapse navbar-collapse navbar-ex1-collapse">
             <ul class="nav navbar-nav">
-                <li class="active">
+                <li class="<%= isRealtime ? 'active' : '' %>">
                     <a href="/">实时排盘</a>
                 </li>
                 <li>
@@ -63,370 +58,127 @@
         </div>
     </nav>
 
+    <%
+    const an = qimen.analysis;
+    const JX = { ji: ['success', '吉'], xiong: ['danger', '凶'], ping: ['default', '平'] };
+    const levelLabel = level => level.endsWith('_ji') ? 'success' : level.endsWith('xiong') ? 'danger' : 'default';
+    const gongText = g => qimen.jiuGongAnalysis[g].gongName + constants.JIU_GONG[g].cn + '宫';
+    const [panDate, panTime] = qimen.basicInfo.date.split(' ');
+    %>
     <div class="container">
-        <div class="row">
-            <div class="col-md-12 text-center">
-                <h2 class="page-title">奇门遁甲排盘</h2>
-                <div class="basic-info">
-                    <div class="info-item">
-                        <strong>排盘类型:</strong> <span id="panType"><%= qimen.basicInfo && qimen.basicInfo.type || '' %></span>
-                    </div>
-                    <div class="info-item">
-                        <strong>排盘方法:</strong> <span id="panMethod"><%= qimen.basicInfo && qimen.basicInfo.method || '' %></span>
-                    </div>
-                    <div class="info-item">
-                        <strong>公历:</strong> <span id="solarDate"><%= qimen.basicInfo && qimen.basicInfo.date || '' %></span>
-                    </div>
-                    <div class="info-item">
-                        <strong>农历:</strong> <span id="lunarDate"><%= qimen.basicInfo && qimen.basicInfo.lunarDate || '' %></span>
-                    </div>
-                    <div class="info-item">
-                        <strong>四柱:</strong>
-                        <span class="label label-primary"><%= qimen.siZhu && qimen.siZhu.year || '' %></span>
-                        <span class="label label-primary"><%= qimen.siZhu && qimen.siZhu.month || '' %></span>
-                        <span class="label label-primary"><%= qimen.siZhu && qimen.siZhu.day || '' %></span>
-                        <span class="label label-primary"><%= qimen.siZhu && qimen.siZhu.time || '' %></span>
-                    </div>
-                    <div class="info-item">
-                        <strong>旬首:</strong> <span id="xunShou"><%= qimen.xunShou || '' %></span>
-                    </div>
-                    <div class="info-item">
-                        <strong>局数:</strong> <span id="juShu"><%= qimen.juShu && qimen.juShu.fullName || '' %></span>
-                    </div>
-                    <div class="info-item">
-                        <strong>值符:</strong> <span id="zhiFu"><%= qimen.zhiFuXing || '' %>(<%= qimen.zhiFuGong || '' %>宫)</span>
-                    </div>
-                    <div class="info-item">
-                        <strong>值使:</strong> <span id="zhiShi"><%= qimen.zhiShiMen || '' %>(<%= qimen.zhiShiGong || '' %>宫)</span>
-                    </div>
-                    <div class="info-item">
-                        <strong>运势:</strong> <span id="overallLuck" class="<%= qimen.analysis && qimen.analysis.overallJiXiong || 'ping' %>"><%= qimen.analysis && qimen.analysis.overallJiXiongText || '平' %></span>
-                    </div>
-                    <div class="copy-btn-row">
-                        <button type="button" class="btn btn-success" id="copyPanBtn">一键复制排盘结果</button>
-                    </div>
-                </div>
+        <div class="pan-toolbar">
+            <div class="purpose-tabs">
+                <strong>所问之事</strong>
+                <% purposes.forEach(p => { %>
+                <a href="<%= link({ purpose: p }) %>" class="<%= p === qimen.basicInfo.purpose ? 'active' : '' %>"><%= p %></a>
+                <% }) %>
+            </div>
+            <div class="time-nav">
+                <a class="btn btn-default btn-sm" href="<%= link({ shiftHours: -2 }) %>">上一时辰</a>
+                <a class="btn btn-default btn-sm" href="<%= link({ shiftHours: 2 }) %>">下一时辰</a>
+                <button type="button" class="btn btn-success btn-sm" id="copyPanBtn">复制排盘结果</button>
             </div>
         </div>
 
         <div class="row">
-            <div class="col-md-12">
-                <!-- 奇门九宫图 -->
+            <div class="col-md-6">
                 <div class="qimen-pan">
-                    <div class="pan-outer">
-                        <div class="pan-grid">
-                            <!-- A. 第一行 - 4,9,2 -->
-                            <div class="gong gong4 <%= qimen.jiuGongAnalysis[4] && qimen.jiuGongAnalysis[4].jiXiong || 'ping' %> <%= qimen.zhiFuGong === '4' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '4' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['4'] : '',
-                                    directionWuxing: JIU_GONG['4'].direction + ' ' + JIU_GONG['4'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['4'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['4'] : '',
-                                    gongName: JIU_GONG['4'].name,
-                                    gongNumber: '四',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['4'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['4'] : '乙',
-                                    diZhi: qimen.anGan ? qimen.anGan['4'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('4'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '4',
-                                    isZhiShi: qimen.zhiShiGong === '4',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '4',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-
-                            <div class="gong gong9 <%= qimen.jiuGongAnalysis[9] && qimen.jiuGongAnalysis[9].jiXiong || 'ping' %> <%= qimen.zhiFuGong === '9' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '9' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['9'] : '',
-                                    directionWuxing: JIU_GONG['9'].direction + ' ' + JIU_GONG['9'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['9'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['9'] : '',
-                                    gongName: JIU_GONG['9'].name,
-                                    gongNumber: '九',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['9'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['9'] : '壬',
-                                    diZhi: qimen.anGan ? qimen.anGan['9'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('9'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '9',
-                                    isZhiShi: qimen.zhiShiGong === '9',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '9',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-
-                            <div class="gong gong2 <%= qimen.jiuGongAnalysis[2] && qimen.jiuGongAnalysis[2].jiXiong || 'ping' %> <%= qimen.zhiFuGong === '2' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '2' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['2'] : '',
-                                    directionWuxing: JIU_GONG['2'].direction + ' ' + JIU_GONG['2'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['2'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['2'] : '',
-                                    gongName: JIU_GONG['2'].name,
-                                    gongNumber: '二',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['2'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['2'] : '丁',
-                                    diZhi: qimen.anGan ? qimen.anGan['2'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('2'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '2',
-                                    isZhiShi: qimen.zhiShiGong === '2',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '2',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-
-                            <!-- B. 第二行 - 3,5,7 -->
-                            <div class="gong gong3 <%= qimen.jiuGongAnalysis[3] && qimen.jiuGongAnalysis[3].jiXiong || 'ping' %> <%= qimen.zhiFuGong === '3' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '3' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['3'] : '',
-                                    directionWuxing: JIU_GONG['3'].direction + ' ' + JIU_GONG['3'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['3'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['3'] : '',
-                                    gongName: JIU_GONG['3'].name,
-                                    gongNumber: '三',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['3'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['3'] : '丙',
-                                    diZhi: qimen.anGan ? qimen.anGan['3'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('3'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '3',
-                                    isZhiShi: qimen.zhiShiGong === '3',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '3',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-
-                            <div class="gong gong5 ping <%= qimen.zhiFuGong === '5' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '5' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['5'] : '',
-                                    directionWuxing: JIU_GONG['5'].direction + ' ' + JIU_GONG['5'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['5'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['5'] : '',
-                                    gongName: JIU_GONG['5'].name,
-                                    gongNumber: '五',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['5'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['5'] : '戊',
-                                    diZhi: qimen.anGan ? qimen.anGan['5'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('5'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '5',
-                                    isZhiShi: qimen.zhiShiGong === '5',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '5',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-
-                            <div class="gong gong7 <%= qimen.jiuGongAnalysis[7] && qimen.jiuGongAnalysis[7].jiXiong || 'ping' %> <%= qimen.zhiFuGong === '7' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '7' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['7'] : '',
-                                    directionWuxing: JIU_GONG['7'].direction + ' ' + JIU_GONG['7'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['7'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['7'] : '',
-                                    gongName: JIU_GONG['7'].name,
-                                    gongNumber: '七',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['7'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['7'] : '庚',
-                                    diZhi: qimen.anGan ? qimen.anGan['7'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('7'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '7',
-                                    isZhiShi: qimen.zhiShiGong === '7',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '7',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-
-                            <!-- C. 第三行 - 8,1,6 -->
-                            <div class="gong gong8 <%= qimen.jiuGongAnalysis[8] && qimen.jiuGongAnalysis[8].jiXiong || 'ping' %> <%= qimen.zhiFuGong === '8' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '8' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['8'] : '',
-                                    directionWuxing: JIU_GONG['8'].direction + ' ' + JIU_GONG['8'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['8'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['8'] : '',
-                                    gongName: JIU_GONG['8'].name,
-                                    gongNumber: '八',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['8'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['8'] : '辛',
-                                    diZhi: qimen.anGan ? qimen.anGan['8'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('8'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '8',
-                                    isZhiShi: qimen.zhiShiGong === '8',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '8',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-
-                            <div class="gong gong1 <%= qimen.jiuGongAnalysis[1] && qimen.jiuGongAnalysis[1].jiXiong || 'ping' %> <%= qimen.zhiFuGong === '1' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '1' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['1'] : '',
-                                    directionWuxing: JIU_GONG['1'].direction + ' ' + JIU_GONG['1'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['1'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['1'] : '',
-                                    gongName: JIU_GONG['1'].name,
-                                    gongNumber: '一',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['1'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['1'] : '戊',
-                                    diZhi: qimen.anGan ? qimen.anGan['1'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('1'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '1',
-                                    isZhiShi: qimen.zhiShiGong === '1',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '1',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-
-                            <div class="gong gong6 <%= qimen.jiuGongAnalysis[6] && qimen.jiuGongAnalysis[6].jiXiong || 'ping' %> <%= qimen.zhiFuGong === '6' ? 'zhifu' : '' %> <%= qimen.zhiShiGong === '6' ? 'zhishi' : '' %>">
-                                <%- include('standardGongTemplate', {
-                                    baShen: qimen.baShen ? qimen.baShen['6'] : '',
-                                    directionWuxing: JIU_GONG['6'].direction + ' ' + JIU_GONG['6'].element,
-                                    baMen: qimen.baMen ? qimen.baMen['6'] : '',
-                                    jiuXing: qimen.jiuXing ? qimen.jiuXing['6'] : '',
-                                    gongName: JIU_GONG['6'].name,
-                                    gongNumber: '六',
-                                    tianPan: qimen.sanQiLiuYi ? qimen.sanQiLiuYi['6'] : '',
-                                    diPan: qimen.diPan ? qimen.diPan['6'] : '己',
-                                    diZhi: qimen.anGan ? qimen.anGan['6'] : '',
-                                    tianGanFang: '',
-                                    showEmptyCircle: qimen.kongWangGong && qimen.kongWangGong.includes('6'),
-                                    emptyType: 'yellow',
-                                    emptyContent: '空',
-                                    isZhiFu: qimen.zhiFuGong === '6',
-                                    isZhiShi: qimen.zhiShiGong === '6',
-                                    showMaStar: qimen.maStar && qimen.maStar.gong === '6',
-                                    dayXunShou: qimen.dayXunShou
-                                }) %>
-                            </div>
-                        </div>
+                    <dl class="basic-info">
+                        <dt>公历</dt><dd><%= panDate %> <%= panTime.slice(0, 5) %></dd>
+                        <dt>农历</dt><dd><%= qimen.basicInfo.lunarDate %></dd>
+                        <dt>四柱</dt><dd class="si-zhu"><%= qimen.siZhu.year %>年 <%= qimen.siZhu.month %>月 <%= qimen.siZhu.day %>日 <%= qimen.siZhu.time %>时</dd>
+                        <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
+                        <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
+                        <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
+                    </dl>
+                    <div class="pan-grid">
+                        <% ['4', '9', '2', '3', '5', '7', '8', '1', '6'].forEach(g => { %>
+                        <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
+                        <% }) %>
                     </div>
-
+                    <p class="pan-legend"><% if (an.roles.some(r => r.key === 'self')) { %>“人”为你，“事”为所问之事，<% } %>“用”为用神。带下划线的是值符星和值使门。点宫格可看详解。</p>
                 </div>
             </div>
-        </div>
 
-        <div class="row">
-            <div class="col-md-12">
-                <div class="panel panel-primary">
-                    <div class="panel-heading">
-                        <h3 class="panel-title">分析与建议</h3>
-                    </div>
+            <div class="col-md-6">
+                <div class="panel panel-default verdict">
                     <div class="panel-body">
-                        <p>值符:<strong><%= qimen.zhiFuGong || '5' %>宫(<%= (qimen.jiuGongAnalysis[qimen.zhiFuGong] && qimen.jiuGongAnalysis[qimen.zhiFuGong].gongName) || '中' %>)</strong>, 值使:<strong><%= qimen.zhiShiGong || '5' %>宫(<%= (qimen.jiuGongAnalysis[qimen.zhiShiGong] && qimen.jiuGongAnalysis[qimen.zhiShiGong].gongName) || '中' %>)</strong></p>
+                        <h2 class="verdict-title">
+                            <span class="label label-<%= levelLabel(an.overallJiXiong) %>"><%= an.overallJiXiongText %></span>
+                            <%= an.summary %>
+                        </h2>
 
-                        <% if (qimen.analysis && qimen.analysis.bestGong && qimen.jiuGongAnalysis[qimen.analysis.bestGong]) { %>
-                            <p>最有利方位: <strong><%= qimen.jiuGongAnalysis[qimen.analysis.bestGong].direction || '' %>(<%= qimen.jiuGongAnalysis[qimen.analysis.bestGong].gongName || '' %>宫)</strong></p>
-                        <% } %>
+                        <table class="table table-condensed role-table">
+                            <thead><tr><th>看什么</th><th>落在</th><th>状态</th></tr></thead>
+                            <tbody>
+                            <% an.roles.forEach(r => { %>
+                                <tr>
+                                    <td><%= r.label %></td>
+                                    <td><a href="#gong-<%= r.gong %>"><%= gongText(r.gong) %></a> <%= r.direction %></td>
+                                    <td><span class="label label-<%= levelLabel(r.jiXiong) %>"><%= r.jiXiongText %></span><%= r.kongWang ? ' 空亡' : '' %></td>
+                                </tr>
+                            <% }) %>
+                            </tbody>
+                        </table>
 
-                        <% if (qimen.analysis && qimen.analysis.suggestions && Array.isArray(qimen.analysis.suggestions)) { %>
-                        <strong>建议:</strong>
-                        <ul class="suggestion-list">
-                            <% qimen.analysis.suggestions.forEach(function(suggestion) { %>
-                                <li><%= suggestion %></li>
-                            <% }); %>
+                        <% if (an.relations.length) { %>
+                        <h3>生克关系</h3>
+                        <ul>
+                            <% an.relations.forEach(r => { %>
+                            <li><span class="label label-<%= JX[r.jiXiong][0] %>"><%= JX[r.jiXiong][1] %></span> <%= r.text %></li>
+                            <% }) %>
                         </ul>
-                        <% } else { %>
-                        <p>暂无建议</p>
+
                         <% } %>
+                        <% if (an.timing.length) { %>
+                        <h3>快慢与应期</h3>
+                        <ul><% an.timing.forEach(t => { %><li><%= t %></li><% }) %></ul>
+
+                        <% } %>
+                        <h3>建议</h3>
+                        <ul><% an.suggestions.forEach(t => { %><li><%= t %></li><% }) %></ul>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-12">
-                <div class="panel panel-warning">
-                    <div class="panel-heading">
-                        <h3 class="panel-title">格局</h3>
-                    </div>
-                    <div class="panel-body">
-                        <% if (qimen.geju && Array.isArray(qimen.geju) && qimen.geju.length) { %>
-                        <ul class="geju-list">
-                            <% qimen.geju.forEach(function(g) { %>
-                                <li>
-                                    <span class="label label-<%= g.jiXiong === 'ji' ? 'success' : g.jiXiong === 'xiong' ? 'danger' : 'default' %>"><%= g.jiXiong === 'ji' ? '吉' : g.jiXiong === 'xiong' ? '凶' : '平' %></span>
-                                    <strong><%= g.name %></strong><% if (g.gong) { %>（<%= g.gong %>宫）<% } %>
-                                    — <%= g.explain %>
-                                </li>
-                            <% }); %>
-                        </ul>
-                        <% } else { %>
-                        <p>本盘未见显著格局。</p>
-                        <% } %>
-                    </div>
-                </div>
+        <div class="panel panel-default">
+            <div class="panel-heading"><h3 class="panel-title">格局</h3></div>
+            <div class="panel-body">
+                <% if (qimen.geju.length) { %>
+                <ul class="geju-list">
+                    <% qimen.geju.forEach(x => { %>
+                    <li><span class="label label-<%= JX[x.jiXiong][0] %>"><%= JX[x.jiXiong][1] %></span> <strong><%= x.name %></strong>：<%= x.explain %></li>
+                    <% }) %>
+                </ul>
+                <% } else { %>
+                <p>本盘没有显著格局。</p>
+                <% } %>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-12">
-                <div class="panel panel-default">
-                    <div class="panel-heading">
-                        <h3 class="panel-title">九宫详解</h3>
-                    </div>
-                    <div class="panel-body">
-                        <div class="gong-details">
-                            <% if (qimen.jiuGongAnalysis) { %>
-                            <% for (let i = 1; i <= 9; i++) { %>
-                                <% if (qimen.jiuGongAnalysis[i]) { %>
-                                <div class="col-md-4">
-                                    <div class="panel panel-<%= qimen.jiuGongAnalysis[i].jiXiong && qimen.jiuGongAnalysis[i].jiXiong.includes('ji') ? 'success' : qimen.jiuGongAnalysis[i].jiXiong === 'ping' ? 'info' : 'danger' %>">
-                                        <div class="panel-heading">
-                                            <h4 class="panel-title"><%= i %>-<%= qimen.jiuGongAnalysis[i].gongName || '' %>
-                                            <span class="pull-right label label-<%= qimen.jiuGongAnalysis[i].jiXiong && qimen.jiuGongAnalysis[i].jiXiong.includes('ji') ? 'success' : qimen.jiuGongAnalysis[i].jiXiong === 'ping' ? 'default' : 'danger' %>">
-                                                <%= qimen.jiuGongAnalysis[i].jiXiongText || '平' %>
-                                            </span>
-                                            </h4>
-                                        </div>
-                                        <div class="panel-body">
-                                            <p><strong>方位:</strong> <%= qimen.jiuGongAnalysis[i].direction || '' %>
-                                            <strong>九星:</strong> <%= qimen.jiuGongAnalysis[i].xing || '' %><% if (qimen.jiuGongAnalysis[i].xingAlias) { %>(<%= qimen.jiuGongAnalysis[i].xingAlias %>)<% } %></p>
-                                            <% if (qimen.jiuGongAnalysis[i].men) { %>
-                                                <p><strong>八门:</strong> <%= qimen.jiuGongAnalysis[i].men %>
-                                            <% } %>
-                                            <% if (qimen.jiuGongAnalysis[i].shen) { %>
-                                                <strong>八神:</strong> <%= qimen.jiuGongAnalysis[i].shen %></p>
-                                            <% } %>
-                                            <p><strong>天盘:</strong> <%= qimen.jiuGongAnalysis[i].tianGan || '' %>
-                                            <strong>地盘:</strong> <%= qimen.jiuGongAnalysis[i].diGan || '' %>
-                                            <% if (qimen.jiuGongAnalysis[i].anGan) { %><strong>暗干:</strong> <%= qimen.jiuGongAnalysis[i].anGan %><% } %></p>
-                                            <p>
-                                                <% if (qimen.jiuGongAnalysis[i].keYing) { %><span class="label label-<%= qimen.jiuGongAnalysis[i].keYing.jiXiong === 'ji' ? 'success' : qimen.jiuGongAnalysis[i].keYing.jiXiong === 'xiong' ? 'danger' : 'default' %>"><%= qimen.jiuGongAnalysis[i].keYing.name %></span> <% } %>
-                                                <% if (qimen.jiuGongAnalysis[i].menPo) { %><span class="label label-danger">门迫</span> <% } %>
-                                                <% if (qimen.jiuGongAnalysis[i].kongWang) { %><span class="label label-default">空亡</span> <% } %>
-                                                <% if (qimen.jiuGongAnalysis[i].yiMa) { %><span class="label label-info">驿马</span> <% } %>
-                                            </p>
-                                            <p class="gong-explain"><%= qimen.jiuGongAnalysis[i].explain || '暂无解释' %></p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <% } %>
-                            <% } %>
-                            <% } else { %>
-                            <div class="col-md-12">
-                                <p class="text-center">暂无九宫分析数据</p>
-                            </div>
-                            <% } %>
-                        </div>
-                    </div>
-                </div>
+        <div class="panel panel-default">
+            <div class="panel-heading"><h3 class="panel-title">九宫详解</h3></div>
+            <div class="panel-body gong-details">
+                <% Object.values(qimen.jiuGongAnalysis).forEach(a => { %>
+                <section id="gong-<%= a.gongNumber %>" class="gong-detail">
+                    <h4><%= gongText(a.gongNumber) %> <small><%= a.direction %></small>
+                        <span class="label label-<%= levelLabel(a.jiXiong) %>"><%= a.jiXiongText %></span></h4>
+                    <p class="gong-elements"><%= [a.shen, a.xing, a.men].filter(Boolean).join(' ') %>
+                        天盘<%= a.tianGan %><%= a.jiGan %> 地盘<%= a.diGan %> 暗干<%= a.anGan %></p>
+                    <% if (a.factors.length) { %>
+                    <ul>
+                        <% a.factors.forEach(f => { %>
+                        <li class="<%= f.score > 0 ? 'factor-ji' : f.score < 0 ? 'factor-xiong' : '' %>"><%= f.text %></li>
+                        <% }) %>
+                        <% if (a.kongWang) { %><li>本宫空亡，吉凶都减半</li><% } %>
+                        <% if (a.yiMa) { %><li>驿马临宫，主变动、来得快</li><% } %>
+                    </ul>
+                    <% } else { %>
+                    <p><%= a.explain %></p>
+                    <% } %>
+                </section>
+                <% }) %>
             </div>
         </div>
     </div>
@@ -434,59 +186,39 @@
     <!-- 自定义排盘模态框 -->
     <div class="modal fade" id="customPanModal" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
-            <div class="modal-content">
+            <form class="modal-content" id="customPanForm" action="/custom" method="get">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="关闭"><span aria-hidden="true">&times;</span></button>
                     <h4 class="modal-title">自定义排盘</h4>
                 </div>
                 <div class="modal-body">
-                    <form id="customPanForm" action="/custom" method="get">
-                        <div class="form-group">
-                            <label for="type">排盘类型</label>
-                            <select class="form-control" id="type" name="type">
-                                <option value="四柱">四柱</option>
-                                <option value="三元">三元</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="method">排盘方法</label>
-                            <select class="form-control" id="method" name="method">
-                                <option value="时家">时家奇门</option>
-                                <option value="日家">日家奇门</option>
-                                <option value="月家">月家奇门</option>
-                                <option value="年家">年家奇门</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="date">日期</label>
-                            <input type="date" class="form-control" id="date" name="date" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="time">时间</label>
-                            <input type="time" class="form-control" id="time" name="time" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="location">地点</label>
-                            <input type="text" class="form-control" id="location" name="location" placeholder="如：北京市">
-                        </div>
-                        <div class="form-group">
-                            <label for="purpose">目的</label>
-                            <select class="form-control" id="purpose" name="purpose">
-                                <option value="综合">综合分析</option>
-                                <option value="事业">事业</option>
-                                <option value="财运">财运</option>
-                                <option value="婚姻">婚姻</option>
-                                <option value="健康">健康</option>
-                                <option value="学业">学业</option>
-                            </select>
-                        </div>
-                    </form>
+                    <div class="form-group">
+                        <label for="date">日期</label>
+                        <input type="date" class="form-control" id="date" name="date" min="1600-01-01" value="<%= panDate %>" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="time">当地时间</label>
+                        <input type="time" class="form-control" id="time" name="time" value="<%= panTime.slice(0, 5) %>" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="purpose">所问之事</label>
+                        <select class="form-control" id="purpose" name="purpose">
+                            <% purposes.forEach(p => { %><option<%= p === qimen.basicInfo.purpose ? ' selected' : '' %>><%= p %></option><% }) %>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ju">定局方法</label>
+                        <select class="form-control" id="ju" name="ju">
+                            <% juMethods.forEach(m => { %><option value="<%= m %>"<%= m === qimen.basicInfo.juMethod ? ' selected' : '' %>><%= m %>法</option><% }) %>
+                        </select>
+                        <p class="help-block">拆补法按交节时刻换局；置闰法以符头领节，超神满九日置闰。</p>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
-                    <button type="button" class="btn btn-primary" id="submitCustomPan">排盘</button>
+                    <button type="submit" class="btn btn-primary">排盘</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 
@@ -499,42 +231,20 @@
                     <h4 class="modal-title">奇门遁甲使用说明</h4>
                 </div>
                 <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <h4>奇门遁甲简介</h4>
-                            <p>奇门遁甲是中国古代预测学的一种，与六壬、太乙合称三式。它通过天地之气的运行规律，推算各种事物的吉凶。</p>
+                    <h4>怎么看这张盘</h4>
+                    <p>先选“所问之事”，以心里起念要问的那个时辰起局。右侧列出要看的宫位与断语，点宫格可看该宫详解。</p>
 
-                            <h4>基本要素</h4>
-                            <ul>
-                                <li><strong>三奇六仪:</strong> 三奇指戊己庚三个天干，六仪指辛壬癸丁丙乙</li>
-                                <li><strong>八门:</strong> 指休、生、伤、杜、景、死、惊、开八门</li>
-                                <li><strong>九星:</strong> 指天蓬、天芮、天冲、天辅、天禽、天英、天柱、天任、天心九颗星</li>
-                                <li><strong>八神:</strong> 指值符、腾蛇、太阴、六合、白虎、玄武、九地、九天八种神煞</li>
-                                <li><strong>值符值使:</strong> 值符为九星之首，值使为八门之首</li>
-                            </ul>
-                        </div>
+                    <h4>基本要素</h4>
+                    <ul>
+                        <li><strong>三奇六仪：</strong>乙、丙、丁为三奇，戊、己、庚、辛、壬、癸为六仪，甲遁于六仪之下。</li>
+                        <li><strong>八门：</strong>主人事。休、生、开为吉，景为平，伤、杜、死、惊为凶。</li>
+                        <li><strong>九星：</strong>主天时。天辅、天冲、天任、天禽、天心为吉，天英、天柱小凶，天蓬、天芮大凶。</li>
+                        <li><strong>八神：</strong>值符、太阴、六合、九地、九天为吉，腾蛇、白虎、玄武为凶。</li>
+                        <li><strong>中五宫：</strong>寄坤二宫，天禽与天芮同行，中五之干随之转动，盘中以小字标出。</li>
+                    </ul>
 
-                        <div class="col-md-6">
-                            <h4>排盘方法说明</h4>
-                            <ul>
-                                <li><strong>四柱:</strong> 分别取年、月、日、时四柱</li>
-                                <li><strong>三元:</strong> 只取年、月、日三柱</li>
-                                <li><strong>时家奇门:</strong> 以时辰排盘，适合短期预测</li>
-                                <li><strong>日家奇门:</strong> 以日子排盘，适合中期预测</li>
-                                <li><strong>月家奇门:</strong> 以月份排盘，适合长期预测</li>
-                                <li><strong>年家奇门:</strong> 以年份排盘，适合长期预测</li>
-                            </ul>
-
-                            <h4>吉凶判断</h4>
-                            <p>在奇门遁甲中，吉凶判断主要基于以下因素:</p>
-                            <ul>
-                                <li>值符、值使落宫的吉凶</li>
-                                <li>宫位中九星、八门、八神的组合</li>
-                                <li>八门的性质: 休、生、开、景为吉门；伤、杜、死、惊为凶门</li>
-                                <li>九星的属性与作用</li>
-                            </ul>
-                        </div>
-                    </div>
+                    <h4>本站规则</h4>
+                    <p>时家转盘奇门。年、月以交节时刻换柱，日以 23 点换柱。默认拆补法定局，可改用置闰法。结论由固定规则算出，每条都列有依据，供学习和复盘参考，不能替代医疗、法律或投资方面的专业意见。</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-dismiss="modal">关闭</button>
@@ -545,7 +255,7 @@
 
     <footer class="footer">
         <div class="container">
-            <p class="text-muted">奇门遁甲排盘系统 &copy; 2025</p>
+            <p class="text-muted">奇门遁甲排盘系统 </p>
         </div>
     </footer>
 

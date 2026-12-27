@@ -1,11 +1,11 @@
 const express = require('express');
-const app = express();
 const path = require('path');
-const {Lunar, Solar} = require('lunar-javascript');
 
-// 导入奇门遁甲计算模块
 const qimen = require('./lib/qimen');
+const constants = require('./lib/constants');
 const {resolveUserDate} = require('./lib/localtime');
+
+const app = express();
 
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));
@@ -15,173 +15,82 @@ app.engine('html', require('ejs').renderFile);
 app.use(express.static(path.join(__dirname, 'public')));
 app.disable('view cache');
 
-// 首页 - 实时排盘
-app.get('/', (req, res) => {
-    // 获取访客本地当前时间
-    const date = resolveUserDate(req.headers.cookie);
+const DATE_RE = /^(\d{4})-\d{2}-\d{2}$/;
+const TIME_RE = /^\d{2}:\d{2}(:\d{2})?$/;
+// 公历 1582 年改历，之前的日期换算口径不一，不支持
+const MIN_YEAR = 1600;
 
-    // 计算奇门盘
-    const options = {
-        type: '四柱',
-        method: '时家',
-        purpose: '综合',
-        location: '默认位置'
+/**
+ * 校验请求参数并排盘；参数有误时抛出带 status 的错误
+ */
+function panFromRequest(req) {
+    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', ju: juMethod = '拆补'} = req.query;
+    const reject = (message) => {
+        throw Object.assign(new Error(message), {status: 400});
     };
 
-    try {
-        const qimenPan = qimen.calculate(date, options);
+    if (method !== '时家') reject('目前只支持时家奇门');
+    if (!qimen.PURPOSES.includes(purpose)) reject('不支持的所问之事');
+    if (!qimen.JU_METHODS.includes(juMethod)) reject('不支持的定局方法');
 
-        // 初始化缺失的属性，确保模板不会报错
-        if (!qimenPan.jiuGongAnalysis) {
-            qimenPan.jiuGongAnalysis = {};
-        }
-
-        // 确保每个宫位都有基本属性
-        for (let i = 1; i <= 9; i++) {
-            if (!qimenPan.jiuGongAnalysis[i]) {
-                qimenPan.jiuGongAnalysis[i] = {
-                    direction: '',
-                    gongName: '',
-                    jiXiong: 'ping'
-                };
-            }
-        }
-
-        // 传递常量给视图
-        res.locals.JIU_GONG = qimen.JIU_GONG;
-        res.locals.JIU_XING = qimen.JIU_XING;
-        res.locals.BA_MEN = qimen.BA_MEN;
-        res.locals.BA_SHEN = qimen.BA_SHEN;
-
-        // 渲染页面
-        res.render('index', {qimen: qimenPan});
-    } catch (error) {
-        console.error('排盘错误:', error);
-        // 返回错误页面
-        res.status(500).send('排盘错误');
-    }
-});
-
-// 自定义排盘
-app.get('/custom', (req, res) => {
-    // 获取请求参数
-    const type = req.query.type || '四柱';
-    const method = req.query.method || '时家';
-    const dateStr = req.query.date;
-    const timeStr = req.query.time;
-    const location = req.query.location || '默认位置';
-    const purpose = req.query.purpose || '综合';
-
-    // 解析日期时间
     let date;
-    if (dateStr && timeStr) {
-        date = new Date(`${dateStr}T${timeStr}`);
+    if (dateStr || timeStr) {
+        const m = DATE_RE.exec(dateStr);
+        date = m && Number(m[1]) >= MIN_YEAR && TIME_RE.test(timeStr) ? new Date(`${dateStr}T${timeStr}`) : null;
+        // 2 月 30 日之类会被 Date 顺延成别的日子，一并拦下
+        if (!date || Number.isNaN(date.getTime()) || date.getDate() !== Number(dateStr.slice(8))) reject('无效的日期时间');
     } else {
         date = resolveUserDate(req.headers.cookie);
     }
+    return {date, pan: qimen.calculate(date, {purpose, juMethod})};
+}
 
-    // 检查日期是否有效
-    if (isNaN(date.getTime())) {
-        return res.status(400).send('无效的日期时间');
-    }
+/**
+ * 以当前盘为基础生成链接，只改动给定的条件
+ */
+function linkBuilder(date, pan) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return ({shiftHours = 0, ...changes} = {}) => {
+        const d = new Date(date.getTime());
+        d.setHours(d.getHours() + shiftHours);
+        const query = new URLSearchParams({
+            date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+            time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+            purpose: pan.basicInfo.purpose,
+            ju: pan.basicInfo.juMethod,
+            ...changes
+        });
+        return `/custom?${query}`;
+    };
+}
 
+// 首页实时排盘；/custom 按参数排盘
+app.get(['/', '/custom'], (req, res) => {
     try {
-        // 计算奇门盘
-        const options = {
-            type,
-            method,
-            purpose,
-            location
-        };
-
-        const qimenPan = qimen.calculate(date, options);
-
-        // 初始化缺失的属性，确保模板不会报错
-        if (!qimenPan.jiuGongAnalysis) {
-            qimenPan.jiuGongAnalysis = {};
-        }
-
-        // 确保每个宫位都有基本属性
-        for (let i = 1; i <= 9; i++) {
-            if (!qimenPan.jiuGongAnalysis[i]) {
-                qimenPan.jiuGongAnalysis[i] = {
-                    direction: '',
-                    gongName: '',
-                    jiXiong: 'ping'
-                };
-            }
-        }
-
-        // 传递常量给视图
-        res.locals.JIU_GONG = qimen.JIU_GONG;
-        res.locals.JIU_XING = qimen.JIU_XING;
-        res.locals.BA_MEN = qimen.BA_MEN;
-        res.locals.BA_SHEN = qimen.BA_SHEN;
-
-        // 渲染页面
-        res.render('index', {qimen: qimenPan});
+        const {date, pan} = panFromRequest(req);
+        res.render('index', {
+            qimen: pan,
+            constants,
+            purposes: qimen.PURPOSES,
+            juMethods: qimen.JU_METHODS,
+            link: linkBuilder(date, pan),
+            isRealtime: req.path === '/'
+        });
     } catch (error) {
-        console.error('自定义排盘错误:', error);
-        // 返回错误页面
+        if (error.status === 400) return res.status(400).type('text').send(error.message);
+        console.error('排盘错误:', error);
         res.status(500).send('排盘错误');
     }
 });
 
 // API接口 - 获取奇门排盘数据
 app.get('/api/qimen', (req, res) => {
-    // 获取请求参数
-    const type = req.query.type || '四柱';
-    const method = req.query.method || '时家';
-    const dateStr = req.query.date;
-    const timeStr = req.query.time;
-    const location = req.query.location || '默认位置';
-    const purpose = req.query.purpose || '综合';
-
-    // 解析日期时间
-    let date;
-    if (dateStr && timeStr) {
-        date = new Date(`${dateStr}T${timeStr}`);
-    } else {
-        date = resolveUserDate(req.headers.cookie);
-    }
-
-    // 检查日期是否有效
-    if (isNaN(date.getTime())) {
-        return res.status(400).json({error: '无效的日期时间'});
-    }
-
     try {
-        // 计算奇门盘
-        const options = {
-            type,
-            method,
-            purpose,
-            location
-        };
-
-        const qimenPan = qimen.calculate(date, options);
-
-        // 初始化缺失的属性，确保模板不会报错
-        if (!qimenPan.jiuGongAnalysis) {
-            qimenPan.jiuGongAnalysis = {};
-        }
-
-        // 确保每个宫位都有基本属性
-        for (let i = 1; i <= 9; i++) {
-            if (!qimenPan.jiuGongAnalysis[i]) {
-                qimenPan.jiuGongAnalysis[i] = {
-                    direction: '',
-                    gongName: '',
-                    jiXiong: 'ping'
-                };
-            }
-        }
-
-        // 返回JSON数据
-        res.json(qimenPan);
+        res.json(panFromRequest(req).pan);
     } catch (error) {
+        if (error.status === 400) return res.status(400).json({error: error.message});
         console.error('API排盘错误:', error);
-        res.status(500).json({error: '排盘错误', message: error.message});
+        res.status(500).json({error: '排盘错误'});
     }
 });
 
