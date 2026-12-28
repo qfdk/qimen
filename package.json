@@ -19,7 +19,7 @@
   "homepage": "https://github.com/qfdk/qimen#readme",
   "dependencies": {
     "ejs": "^6.0.1",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "lunar-javascript": "^1.8.2"
   },
   "devDependencies": {
