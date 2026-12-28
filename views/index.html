@@ -97,7 +97,7 @@ const stand = an && an.stand;
                 <button type="button" class="copy<%= an ? '' : ' primary' %>" id="copyPanBtn">复制盘面给 AI</button>
             </section>
 
-            <form id="ask" class="ask<%= canSit ? ' has-seat' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
+            <form id="ask" class="ask<%= canSit && kind !== '找工作' ? ' three' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
                 <% if (!isRealtime) { %>
                 <input type="hidden" name="date" value="<%= panDate %>">
                 <input type="hidden" name="time" value="<%= panTime.slice(0, 5) %>">
@@ -110,9 +110,11 @@ const stand = an && an.stand;
                 <label><%= purpose === '学业' ? '考生' : '你' %>的出生年
                     <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="如 1988" value="<%= self ? self.year : '' %>">
                 </label>
+                <% if (kind !== '找工作') { %>
                 <label><%= otherName %>的出生年
                     <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="选填" value="<%= other ? other.year : '' %>">
                 </label>
+                <% } %>
                 <% if (canSit) { %>
                 <label>坐位（代替出生年）
                     <select name="seat"><option value="">选填</option><% seats.forEach(g => { %><option value="<%= g %>"<%= g === qimen.seat ? ' selected' : '' %>><%= constants.JIU_GONG[g].direction %></option><% }) %></select>

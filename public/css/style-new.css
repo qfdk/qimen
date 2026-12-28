@@ -125,7 +125,7 @@ select {
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 12px; }
 .ask, .all-geju { padding: 16px; background: #fff; border-radius: 10px; }
 .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; align-items: end; scroll-margin-top: 12px; }
-.ask:not(.has-seat) .primary { grid-column: 1 / -1; }
+.ask:not(.three) .primary { grid-column: 1 / -1; }
 .ask .hint { grid-column: 1 / -1; }
 
 .level { display: inline-block; padding: 0 7px; font-size: 13px; line-height: 22px; font-weight: 600; color: #fff; border-radius: 4px; white-space: nowrap; }
@@ -301,8 +301,8 @@ dialog .hint { margin: -6px 0 12px; }
     .kinds { margin-left: -14px; }
     .kinds a { flex: none; padding: 0 14px; }
     .ask { padding: 20px; }
-    .ask.has-seat { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .ask.has-seat .primary { grid-column: 1 / -1; }
+    .ask.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ask.three .primary { grid-column: 1 / -1; }
     .all-geju { padding: 20px; }
     .board { padding: 16px; }
     .verdict { gap: 24px; }
