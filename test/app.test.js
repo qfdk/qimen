@@ -41,7 +41,7 @@ test('无效参数返回 400，不返回残缺的盘', async () => {
     const bad = [
         { date: '2026-02-30', time: '10:00' }, { date: 'x', time: '10:00' }, { date: '2026-06-09' },
         { date: '1500-01-01', time: '10:00' }, { ...AT, method: '月家' },
-        { ...AT, purpose: '<script>' }, { ...AT, ju: 'x' }, { ...AT, ji: 'x' }, { ...AT, an: 'x' }, { ...AT, birth: '19a0' }, { ...AT, other: '3000' }
+        { ...AT, purpose: '<script>' }, { ...AT, ju: 'x' }, { ...AT, ji: 'x' }, { ...AT, an: 'x' }, { ...AT, birth: '19a0' }, { ...AT, other: '3000' }, { ...AT, seat: '5' }, { ...AT, seat: 'x' }
     ];
     for (const params of bad) {
         for (const route of ['/custom', '/api/qimen']) {
@@ -77,6 +77,27 @@ test('“此刻起局”保留所问之事与出生年，且不带时间', async
     assert.equal(url.searchParams.has('date'), false);
     assert.deepEqual(['purpose', 'birth', 'other'].map(k => url.searchParams.get(k)), ['婚姻', '1988', '1990']);
     assert.equal((await fetch(url)).status, 200);
+});
+
+test('没有出生年可选坐位：盘上标人，链接保留；填了出生年就不看它', async () => {
+    const marks = html => [...html.matchAll(/<b>人<\/b><\/span>/g)].length;
+    const seated = await (await get('/custom', { ...AT, purpose: '事业', kind: '求职', seat: '9' })).text();
+    assert.equal(marks(seated), 1);
+    assert.match(seated, /<option value="9" selected>正南/);
+    assert.ok(!seated.includes('才能看出盘中哪一宫是你'));
+    const links = [...seated.matchAll(/href="(\/[^"]*\?[^"]+)"/g)].map(m => new URL(m[1].replace(/&(amp|#38);/g, '&'), base));
+    assert.ok(links.length && links.every(u => u.searchParams.get('seat') === '9'));
+    const at = o => qimen.calculate(new Date('2026-06-09T10:00:00'), { seat: '9', ...o });
+    const both = await (await get('/custom', { ...AT, seat: '9', birth: '1988' })).text();
+    assert.equal(marks(both), 1);
+    assert.notEqual(at({ birthYear: 1988 }).nianMing.self.gong, '9');
+    const sick = await (await get('/custom', { ...AT, purpose: '健康', seat: '9' })).text();
+    assert.equal(marks(sick), 0);
+    assert.ok(!sick.includes('<select name="seat">'));
+    const context = {};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), context);
+    assert.match(context.buildCopyText(at({})), /坐在正南，以离9宫代替年命/);
+    assert.ok(!/代替年命|先问清楚/.test(context.buildCopyText(at({ birthYear: 1988 }))));
 });
 
 test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事类则去掉', async () => {

@@ -12,6 +12,9 @@ const { self, other } = qimen.nianMing;
 const { purpose, kind, juMethod, jiMethod, anMethod } = qimen.basicInfo;
 // 第二个人是谁，随所问之事而变
 const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || '对方';
+// 病人、走失的人不在跟前，坐位代替不了
+const canSit = !['健康', '寻人'].includes(purpose);
+const seated = canSit && !self && qimen.seat;
 %>
 <head>
     <meta charset="utf-8">
@@ -64,7 +67,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
         </nav>
         <% } %>
 
-        <form class="ask" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
+        <form class="ask<%= canSit ? ' has-seat' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
             <% if (!isRealtime) { %>
             <input type="hidden" name="date" value="<%= panDate %>">
             <input type="hidden" name="time" value="<%= panTime.slice(0, 5) %>">
@@ -80,8 +83,13 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
             <label><%= otherName %>的出生年
                 <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="选填" value="<%= other ? other.year : '' %>">
             </label>
+            <% if (canSit) { %>
+            <label>不知道出生年，选坐位
+                <select name="seat"><option value="">选填</option><% seats.forEach(g => { %><option value="<%= g %>"<%= g === qimen.seat ? ' selected' : '' %>><%= constants.JIU_GONG[g].direction %></option><% }) %></select>
+            </label>
+            <% } else if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
             <button type="submit" class="primary"><%= an ? '解盘' : '排盘' %></button>
-            <p class="hint"><% if (!self && !other) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。</p>
+            <p class="hint"><% if (!self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
         </form>
 
         <div class="layout">
@@ -106,7 +114,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
                     <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
                     <% }) %>
                 </div>
-                <p class="legend"><% if (self) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
+                <p class="legend"><% if (self || seated) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
                 <dl class="facts">
                     <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
                     <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
@@ -210,6 +218,7 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
             <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
             <input type="hidden" name="birth" value="<%= self ? self.year : '' %>">
             <input type="hidden" name="other" value="<%= other ? other.year : '' %>">
+            <% if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
             <label>日期<input type="date" name="date" min="1600-01-01" max="9999-12-31" value="<%= panDate %>" required></label>
             <label>当地时间<input type="time" name="time" value="<%= panTime.slice(0, 5) %>" required></label>
             <details>

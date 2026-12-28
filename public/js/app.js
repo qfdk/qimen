@@ -123,6 +123,8 @@ function buildCopyText(pan, question) {
         var who = pan.nianMing[item[0]];
         if (who) L.push(item[1] + '：' + who.year + ' 年生，年命' + who.ganZhi + '，落' + ga[who.gong].gongName + who.gong + '宫');
     });
+    var seated = pan.seat && !pan.nianMing.self;
+    if (seated) L.push('求测人：没有出生年，坐在' + ga[pan.seat].direction + '，以' + ga[pan.seat].gongName + pan.seat + '宫代替年命');
     L.push('值符：' + (pan.zhiFuXing || '') + '(' + (pan.zhiFuGong || '') + '宫)'
          + '　值使：' + (pan.zhiShiMen || '') + '(' + (pan.zhiShiGong || '') + '宫)');
     var kw = (pan.kongWangZhi || []).join('') || '无';
@@ -238,7 +240,7 @@ function buildCopyText(pan, question) {
         '输出顺序：总断、用神、关键格局、可执行的建议。' + (an ? '上面的“解盘”由固定规则算出，如有不同判断请说明理由；' : '每条判断都写明依据盘中哪一宫；') + '不确定处明说。',
         '涉及健康、法律、投资或人身安全时，提醒找专业人士或报警，不要只凭盘面下结论。'
     ];
-    if (!an && !pan.nianMing.self) tips.push('没有提供求测人的出生年。如果需要，先问清楚再断。');
+    if (!an && !pan.nianMing.self && !seated) tips.push('没有提供求测人的出生年。如果需要，先问清楚再断。');
     L.push('【AI看盘提示】');
     L.push('以上为时家转盘奇门排盘结果，请严格按以下规则分析，勿自行重新排盘或改动盘内数据：');
     tips.forEach(function(t, i) { L.push((i + 1) + '. ' + t); });

@@ -103,6 +103,7 @@ select { -webkit-appearance: auto; appearance: auto; }
 .kinds [aria-current] { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
 
 .ask { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+.ask.has-seat { grid-template-columns: 1fr 1fr; }
 .ask .hint { grid-column: 1 / -1; }
 
 /* ---------- 布局 ---------- */
@@ -267,8 +268,7 @@ dialog .hint { margin: -6px 0 12px; }
 @media (min-width: 600px) {
     .purposes { grid-template-columns: repeat(var(--all), 1fr); }
     .kinds a { flex: none; padding: 0 18px; }
-    .ask { grid-template-columns: 180px 180px auto 1fr; }
-    .ask .hint { grid-column: auto; padding-left: 8px; align-self: center; }
+    .ask, .ask.has-seat { grid-template-columns: repeat(auto-fit, minmax(0, 180px)); }
     dialog { width: 480px; margin: auto; border-radius: 8px; padding: 22px; }
     .card { padding: 20px; }
 }
