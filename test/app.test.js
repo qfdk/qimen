@@ -232,6 +232,9 @@ test('能替别人问的事类：填当事人的出生年，换回自己、换�
     for (const [purpose, asked] of [['学业', false], ['出行', false], ['失物', false], ['综合', true], ['财运', true], ['婚姻', true], ['官司', true]]) {
         assert.equal((await at({ purpose })).includes('<label>对方的出生年'), asked, purpose);
     }
+    for (const kind of qimen.KINDS['财运']) {
+        assert.equal((await at({ purpose: '财运', kind })).includes('<label>对方的出生年'), ['投资', '借出'].includes(kind), kind);
+    }
     // 替孩子问考试，页面要说清楚怎么填
     assert.match(await at({ purpose: '学业' }), /替孩子问，点“替别人问”/);
     assert.ok(!(await at({ purpose: '学业', proxy: '1' })).includes('替孩子问'));
@@ -251,6 +254,17 @@ test('换所问之事，不把病人、走失的人当成另一件事里的对�
     const sue = await (await get('/custom', { ...AT, purpose: '官司', kind: '起诉对方', birth: '1992', other: '1964' })).text();
     const other = kind => new URL(sue.match(new RegExp(`href="([^"]*kind=${encodeURIComponent(kind)}[^"]*)"[^>]*>${kind}<`))[1].replace(/&(amp|#38);/g, '&'), base).searchParams.get('other');
     assert.deepEqual([other('被人起诉'), other('被抓被查')], ['1964', null]);
+});
+
+test('出生年不能晚于起局的年份', async () => {
+    for (const who of ['birth', 'other']) {
+        const late = await get('/custom', { ...AT, purpose: '婚姻', [who]: '2027' });
+        assert.equal(late.status, 400);
+        assert.match(await late.text(), /出生年不能晚于起局的年份/);
+        assert.equal((await get('/api/qimen', { ...AT, purpose: '婚姻', [who]: '2026' })).status, 200);
+    }
+    const html = await (await get('/custom', { ...AT, purpose: '婚姻' })).text();
+    assert.equal(html.match(/<input type="number"[^>]*max="2026"/g).length, 2);
 });
 
 test('页面引用的样式、脚本与图标都存在', async () => {

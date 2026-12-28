@@ -58,6 +58,7 @@ function panFromRequest(req) {
     } else {
         date = resolveUserDate(req.headers.cookie);
     }
+    if ([birthYear, otherYear].some(year => year > date.getFullYear())) reject('出生年不能晚于起局的年份');
     const pan = qimen.calculate(date, {purpose, kind, juMethod, jiMethod, anMethod, proxy: proxy === '1', birthYear, otherYear, seat});
     const pro = isPro(req);
     const view = pro ? pan : plainView(pan);

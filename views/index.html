@@ -15,7 +15,7 @@ const solves = !!(an || need);
 // 问病、找人，要紧的是那个人的出生年
 const otherFirst = ['健康', '寻人'].includes(purpose);
 // 只看当事人自己的事，不问第二个人；还没认准哪一家，或问的是回原来的位子，也谈不上竞争对手
-const hasOther = !['学业', '出行', '失物'].includes(purpose) && !['找工作', '复职'].includes(kind);
+const hasOther = !['学业', '出行', '失物'].includes(purpose) && !['找工作', '复职', '买东西', '买房', '卖东西', '借钱', '讨债'].includes(kind);
 const seated = canSit && !self && qimen.seat;
 // 断局模块另外认定了哪一宫是求测人
 const stand = an && an.stand;
@@ -125,11 +125,11 @@ const stand = an && an.stand;
                 <% if (proxy) { %><input type="hidden" name="proxy" value="1"><% } %>
                 <% } %>
                 <label><%= selfName %>的出生年
-                    <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="<%= otherFirst ? '选填' : '如 1988' %>" value="<%= self ? self.year : '' %>">
+                    <input type="number" name="birth" inputmode="numeric" min="1800" max="<%= panDate.slice(0, 4) %>" placeholder="<%= otherFirst ? '选填' : '如 1988' %>" value="<%= self ? self.year : '' %>">
                 </label>
                 <% if (hasOther) { %>
                 <label><%= otherName %>的出生年
-                    <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="<%= otherFirst ? '如 1988' : '选填' %>" value="<%= other ? other.year : '' %>">
+                    <input type="number" name="other" inputmode="numeric" min="1800" max="<%= panDate.slice(0, 4) %>" placeholder="<%= otherFirst ? '如 1988' : '选填' %>" value="<%= other ? other.year : '' %>">
                 </label>
                 <% } %>
                 <% if (canSit) { %>
