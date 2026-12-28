@@ -135,7 +135,7 @@ test('“此刻起局”保留所问之事与出生年，且不带时间', async
 
 test('没有出生年可选坐位：盘上标人，链接保留；填了出生年就不看它', async () => {
     const marks = html => [...html.matchAll(/<b>人<\/b><\/span>/g)].length;
-    const seated = await (await get('/custom', { ...AT, purpose: '事业', kind: '求职', seat: '9' })).text();
+    const seated = await (await get('/custom', { ...AT, purpose: '事业', kind: '应聘', seat: '9' })).text();
     assert.equal(marks(seated), 1);
     assert.match(seated, /<option value="9" selected>正南/);
     assert.ok(!seated.includes('才能看出盘中哪一宫是你'));
