@@ -311,7 +311,8 @@ dialog .hint { margin: -6px 0 12px; }
     .purposes { grid-template-columns: repeat(var(--all), 1fr); }
     .kinds a { flex: none; padding: 0 16px; }
     .kinds a:first-child { padding-left: 4px; }
-    .ask, .ask.has-seat { grid-template-columns: repeat(auto-fit, minmax(0, 180px)); }
+    .ask { grid-template-columns: repeat(2, minmax(0, 180px)) 120px; }
+    .ask.has-seat { grid-template-columns: repeat(3, minmax(0, 1fr)) 110px; }
     dialog { width: 480px; margin: auto; border-radius: 12px; padding: 24px; }
     .card:not(.panel) { padding: 22px 24px; }
     details.card:not([open]) { padding-top: 10px; padding-bottom: 10px; }
