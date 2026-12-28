@@ -39,8 +39,8 @@ const stand = an && an.stand;
             } catch (e) {}
         })();
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#17343d">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
     <title>奇门遁甲排盘系统</title>
     <link rel="icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/style-new.css">
@@ -49,7 +49,7 @@ const stand = an && an.stand;
 <body>
     <header class="site-head">
         <div class="wrap">
-            <a class="brand" href="/">奇门遁甲</a>
+            <a class="brand" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM17 1h6v6h-6zM1 9h6v6H1zM17 9h6v6h-6zM1 17h6v6H1zM9 17h6v6H9zM17 17h6v6h-6z"/><path class="mid" d="M9 9h6v6H9z"/></svg>奇门遁甲</a>
             <nav>
                 <a href="<%= link({ now: true }) %>"<%- isRealtime ? ' aria-current="page"' : '' %>>此刻起局</a>
                 <button type="button" data-open="timeDialog">选时间</button>
@@ -59,6 +59,7 @@ const stand = an && an.stand;
     </header>
 
     <main class="wrap">
+        <section class="card panel" aria-label="所问之事与出生年">
         <nav class="purposes" style="--few: <%= [4, 3, 5].find(n => purposes.length % n === 0) || 4 %>; --all: <%= purposes.length %>" aria-label="所问之事">
             <% purposes.forEach(p => { %><a href="<%= link({ purpose: p }) %>"<%- p === purpose ? ' aria-current="true"' : '' %>><%= p %></a><% }) %>
         </nav>
@@ -86,18 +87,19 @@ const stand = an && an.stand;
                 <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="选填" value="<%= other ? other.year : '' %>">
             </label>
             <% if (canSit) { %>
-            <label>不知道出生年，选坐位
+            <label>坐位（代替出生年）
                 <select name="seat"><option value="">选填</option><% seats.forEach(g => { %><option value="<%= g %>"<%= g === qimen.seat ? ' selected' : '' %>><%= constants.JIU_GONG[g].direction %></option><% }) %></select>
             </label>
             <% } else if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
             <button type="submit" class="primary"><%= an ? '解盘' : '排盘' %></button>
             <p class="hint"><% if (stand) { %><strong>没填出生年，先用起局的日子代表你；填上就按出生年看。</strong><% } else if (!self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
         </form>
+        </section>
 
         <div class="layout">
             <% if (an) { %>
-            <section class="card verdict" aria-label="总断">
-                <span class="level <%= level(an.overallJiXiong) %>"><%= an.overallJiXiongText %></span>
+            <section class="card verdict <%= level(an.overallJiXiong) %>" aria-label="总断">
+                <span class="seal"><%= an.overallJiXiongText %></span>
                 <h1><%= an.summary %></h1>
             </section>
             <% } else { %>
@@ -110,7 +112,7 @@ const stand = an && an.stand;
                     <button type="button" data-open="timeDialog"><%= panDate %> <%= panTime.slice(0, 5) %></button>
                     <a href="<%= link({ shiftHours: 2 }) %>" aria-label="下一时辰">下一时辰</a>
                 </div>
-                <p class="si-zhu"><% [['年', 'year'], ['月', 'month'], ['日', 'day'], ['时', 'time']].forEach(([label, key]) => { %><span><%= qimen.siZhu[key] %><small><%= label %></small></span><% }) %></p>
+                <p class="si-zhu"><% [['年', 'year'], ['月', 'month'], ['日', 'day'], ['时', 'time']].forEach(([label, key]) => { %><span><small><%= label %></small><%= qimen.siZhu[key] %></span><% }) %></p>
                 <div class="pan-grid">
                     <% ['4', '9', '2', '3', '5', '7', '8', '1', '6'].forEach(g => { %>
                     <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
@@ -135,7 +137,7 @@ const stand = an && an.stand;
                         <% an.steps.forEach(s => { %>
                         <li>
                             <h3><%= s.title %></h3>
-                            <% s.lines.forEach(l => { %><p><%= l.text %><% if (l.basis) { %> <small><%= l.basis %></small><% } %></p><% }) %>
+                            <div><% s.lines.forEach(l => { %><p><%= l.text %><% if (l.basis) { %> <small><%= l.basis %></small><% } %></p><% }) %></div>
                         </li>
                         <% }) %>
                     </ol>

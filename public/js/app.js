@@ -1,6 +1,8 @@
 /* 页面交互：弹窗、宫位详解、复制 */
 if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('DOMContentLoaded', init);
+    // iOS 不理会 viewport 里的禁止缩放，双指手势要在这里拦
+    document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
 }
 
 function init() {

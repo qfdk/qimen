@@ -37,6 +37,21 @@ test('每类事、各种定局与寄宫法的页面都能渲染', async () => {
     }
 });
 
+test('手机上不能双指缩放，输入框字号够大，聚焦时也不会自己放大', async () => {
+    const html = await (await get('/custom', AT)).text();
+    assert.match(html, /<meta name="viewport" content="[^"]*maximum-scale=1, user-scalable=no/);
+    const read = file => fs.readFileSync(path.join(__dirname, '../public', file), 'utf8');
+    // iOS 不理会 viewport 的限制，要靠样式和脚本
+    assert.match(read('css/style-new.css'), /html, dialog \{[^}]*touch-action: pan-x pan-y/);
+    assert.match(read('css/style-new.css'), /input, select, textarea \{[^}]*font-size: 16px/);
+    const handlers = {};
+    const context = { document: { addEventListener: (type, fn) => { handlers[type] = fn; } } };
+    vm.runInNewContext(read('js/app.js'), context);
+    let stopped = 0;
+    handlers.gesturestart({ preventDefault: () => { stopped += 1; } });
+    assert.equal(stopped, 1);
+});
+
 test('无效参数返回 400，不返回残缺的盘', async () => {
     const bad = [
         { date: '2026-02-30', time: '10:00' }, { date: 'x', time: '10:00' }, { date: '2026-06-09' },
