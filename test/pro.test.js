@@ -65,7 +65,7 @@ test('断局模块没有备访客那一份时，访客只有排盘', async t => 
     t.after(() => delete process.env.TEST_NO_PLAIN);
     const [html, json] = [await page(), await api()];
     assert.equal(JSON.parse(json).analysis, null);
-    assert.ok(!/机密/.test(html + json) && html.includes('把这个盘交给 AI 来解'));
+    assert.ok(!/机密/.test(html + json) && html.includes('<h1>全盘格局'));
 });
 
 test('输对密码才看得到，改密码后旧登录失效，也能退出', async () => {

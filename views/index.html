@@ -5,7 +5,6 @@ const an = qimen.analysis;
 // 访客的解盘只有结论，没有依据和所看的宫
 const full = !!(an && an.roles);
 const level = l => l.endsWith('ji') ? 'lv-ji' : l.endsWith('xiong') ? 'lv-xiong' : 'lv-ping';
-const JX = { ji: '吉', xiong: '凶', ping: '平' };
 const gongText = g => constants.JIU_GONG[g].name + constants.JIU_GONG[g].cn + '宫';
 const [panDate, panTime] = qimen.basicInfo.date.split(' ');
 const { self, other } = qimen.nianMing;
@@ -40,7 +39,7 @@ const stand = an && an.stand;
         })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#d5f1ee">
     <title>奇门遁甲排盘系统</title>
     <link rel="icon" href="/favicon.ico">
     <link rel="stylesheet" href="/css/style-new.css">
@@ -58,8 +57,9 @@ const stand = an && an.stand;
         </div>
     </header>
 
-    <main class="wrap">
-        <section class="card panel" aria-label="所问之事与出生年">
+    <main>
+        <div class="hero">
+        <div class="wrap">
         <nav class="purposes" style="--few: <%= [4, 3, 5].find(n => purposes.length % n === 0) || 4 %>; --all: <%= purposes.length %>" aria-label="所问之事">
             <% purposes.forEach(p => { %><a href="<%= link({ purpose: p }) %>"<%- p === purpose ? ' aria-current="true"' : '' %>><%= p %></a><% }) %>
         </nav>
@@ -70,43 +70,18 @@ const stand = an && an.stand;
         </nav>
         <% } %>
 
-        <form class="ask<%= canSit ? ' has-seat' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
-            <% if (!isRealtime) { %>
-            <input type="hidden" name="date" value="<%= panDate %>">
-            <input type="hidden" name="time" value="<%= panTime.slice(0, 5) %>">
-            <% } %>
-            <input type="hidden" name="purpose" value="<%= purpose %>">
-            <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
-            <input type="hidden" name="ju" value="<%= juMethod %>">
-            <input type="hidden" name="ji" value="<%= jiMethod %>">
-            <input type="hidden" name="an" value="<%= anMethod %>">
-            <label><%= purpose === '学业' ? '考生' : '你' %>的出生年
-                <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="如 1988" value="<%= self ? self.year : '' %>">
-            </label>
-            <label><%= otherName %>的出生年
-                <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="选填" value="<%= other ? other.year : '' %>">
-            </label>
-            <% if (canSit) { %>
-            <label>坐位（代替出生年）
-                <select name="seat"><option value="">选填</option><% seats.forEach(g => { %><option value="<%= g %>"<%= g === qimen.seat ? ' selected' : '' %>><%= constants.JIU_GONG[g].direction %></option><% }) %></select>
-            </label>
-            <% } else if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
-            <button type="submit" class="primary"><%= an ? '解盘' : '排盘' %></button>
-            <p class="hint"><% if (stand) { %><strong>没填出生年，先用起局的日子代表你；填上就按出生年看。</strong><% } else if (!self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
-        </form>
-        </section>
-
-        <div class="layout">
+        <div class="layout<%= an ? '' : ' no-an' %>">
             <% if (an) { %>
-            <section class="card verdict <%= level(an.overallJiXiong) %>" aria-label="总断">
-                <span class="seal"><%= an.overallJiXiongText %></span>
-                <h1><%= an.summary %></h1>
+            <section class="verdict <%= level(an.overallJiXiong) %>" aria-label="总断">
+                <span class="mark"><%= an.overallJiXiongText %></span>
+                <div>
+                    <h1><%= an.summary %></h1>
+                    <% if (canSit ? !self && !seated : !other) { %><a class="to-ask" href="#ask">填上出生年再看</a><% } %>
+                </div>
             </section>
-            <% } else { %>
-            <%- include('askAi.ejs', { tag: 'h1', title: '把这个盘交给 AI 来解' }) %>
             <% } %>
 
-            <section class="card board" aria-label="奇门盘">
+            <section class="board" aria-label="奇门盘">
                 <div class="time-nav">
                     <a href="<%= link({ shiftHours: -2 }) %>" aria-label="上一时辰">上一时辰</a>
                     <button type="button" data-open="timeDialog"><%= panDate %> <%= panTime.slice(0, 5) %></button>
@@ -119,19 +94,56 @@ const stand = an && an.stand;
                     <% }) %>
                 </div>
                 <p class="legend"><% if (self || seated || stand) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
-                <dl class="facts">
-                    <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
-                    <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
-                    <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，日柱<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
-                    <dt>农历</dt><dd><%= qimen.basicInfo.lunarDate %></dd>
-                </dl>
-                <% if (full) { %><button type="button" class="copy" id="copyPanBtn">复制排盘与解说</button><% } %>
+                <button type="button" class="copy<%= an ? '' : ' primary' %>" id="copyPanBtn"><%= full ? '复制排盘与解说' : '复制盘面给 AI' %></button>
             </section>
 
+            <form id="ask" class="ask<%= canSit ? ' has-seat' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
+                <% if (!isRealtime) { %>
+                <input type="hidden" name="date" value="<%= panDate %>">
+                <input type="hidden" name="time" value="<%= panTime.slice(0, 5) %>">
+                <% } %>
+                <input type="hidden" name="purpose" value="<%= purpose %>">
+                <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
+                <input type="hidden" name="ju" value="<%= juMethod %>">
+                <input type="hidden" name="ji" value="<%= jiMethod %>">
+                <input type="hidden" name="an" value="<%= anMethod %>">
+                <label><%= purpose === '学业' ? '考生' : '你' %>的出生年
+                    <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="如 1988" value="<%= self ? self.year : '' %>">
+                </label>
+                <label><%= otherName %>的出生年
+                    <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="选填" value="<%= other ? other.year : '' %>">
+                </label>
+                <% if (canSit) { %>
+                <label>坐位（代替出生年）
+                    <select name="seat"><option value="">选填</option><% seats.forEach(g => { %><option value="<%= g %>"<%= g === qimen.seat ? ' selected' : '' %>><%= constants.JIU_GONG[g].direction %></option><% }) %></select>
+                </label>
+                <% } else if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
+                <button type="submit" class="primary"><%= an ? '解盘' : '排盘' %></button>
+                <p class="hint"><% if (stand) { %><strong>没填出生年，先用起局的日子代表你；填上就按出生年看。</strong><% } else if (!self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
+            </form>
+
+            <% if (!an) { %>
+            <section class="all-geju">
+                <h1>全盘格局（<%= qimen.geju.length %>）</h1>
+                <%- include('geju.ejs', { geju: qimen.geju, level }) %>
+            </section>
+            <% } %>
+
+            <dl class="facts">
+                <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
+                <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
+                <dt>旬首</dt><dd><%= qimen.xunShouName %><%= qimen.xunShou %>，日柱<%= qimen.kongWangZhi.join('') %>空，马在<%= qimen.maStar.zhi %></dd>
+                <dt>农历</dt><dd><%= qimen.basicInfo.lunarDate %></dd>
+            </dl>
+        </div>
+        </div>
+        </div>
+
+        <div class="wrap">
             <div class="reading">
                 <% if (an) { %>
                 <% if (an.steps) { %>
-                <section class="card">
+                <section class="story<%= full ? ' tall' : '' %>">
                     <h2><%= full ? '推演过程' : '解说' %></h2>
                     <ol class="steps">
                         <% an.steps.forEach(s => { %>
@@ -144,7 +156,7 @@ const stand = an && an.stand;
                 </section>
                 <% } %>
 
-                <section class="card">
+                <section>
                     <h2>怎么办</h2>
                     <ul><% an.suggestions.forEach(t => { %><li><%= t %></li><% }) %></ul>
                     <% if (an.timing.length) { %>
@@ -154,7 +166,7 @@ const stand = an && an.stand;
                 </section>
 
                 <% if (full) { %>
-                <section class="card">
+                <section>
                     <h2>看的是哪几宫</h2>
                     <p class="hint">这里标的是各宫自身的状态。总断还要看宫与宫的关系，所以两者可能不同。</p>
                     <ul class="roles">
@@ -167,19 +179,17 @@ const stand = an && an.stand;
                         <% }) %>
                     </ul>
                 </section>
-                <% } else { %>
-                <%- include('askAi.ejs', { tag: 'h2', title: '想问得更细，把盘交给 AI' }) %>
                 <% } %>
                 <% } %>
 
-                <details class="card"<%= an ? '' : ' open' %>>
+                <% if (an) { %>
+                <details>
                     <summary>全盘格局（<%= qimen.geju.length %>）</summary>
-                    <% if (qimen.geju.length) { %>
-                    <ul class="geju"><% qimen.geju.forEach(x => { %><li><span class="level <%= level(x.jiXiong) %>"><%= JX[x.jiXiong] %></span><strong><%= x.name %></strong>：<%= x.explain %></li><% }) %></ul>
-                    <% } else { %><p>本盘没有显著格局。</p><% } %>
+                    <%- include('geju.ejs', { geju: qimen.geju, level }) %>
                 </details>
+                <% } %>
 
-                <details class="card" id="allGong">
+                <details id="allGong">
                     <summary>九宫详解</summary>
                     <% Object.values(qimen.jiuGongAnalysis).forEach(a => { %>
                     <section id="gong-<%= a.gongNumber %>" class="gong-detail">
@@ -196,7 +206,6 @@ const stand = an && an.stand;
                     <% }) %>
                 </details>
             </div>
-        </div>
 
         <footer><%= an ? '结论由固定规则算出，供学习和复盘参考，' : '盘面供学习和研究参考，AI 的解读也可能出错，' %>不能替代医疗、法律或投资方面的专业意见。
             <% if (pro) { %>
@@ -208,6 +217,7 @@ const stand = an && an.stand;
             <button type="button" class="plain" data-open="proDialog">专业模式</button>
             <% } %>
         </footer>
+        </div>
     </main>
 
     <dialog id="gongDialog" aria-label="宫位详解">

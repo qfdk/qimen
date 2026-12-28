@@ -1,0 +1,4 @@
+<% const JX = { ji: '吉', xiong: '凶', ping: '平' }; %>
+<% if (geju.length) { %>
+<ul class="geju"><% geju.forEach(x => { %><li><span class="level <%= level(x.jiXiong) %>"><%= JX[x.jiXiong] %></span><strong><%= x.name %></strong>：<%= x.explain %></li><% }) %></ul>
+<% } else { %><p>本盘没有显著格局。</p><% } %>

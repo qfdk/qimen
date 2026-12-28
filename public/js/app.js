@@ -25,9 +25,8 @@ function init() {
     });
 
     document.getElementById('copyPanBtn').addEventListener('click', function() {
-        var question = document.getElementById('question');
-        copyText(buildCopyText(window.QIMEN_PAN_DATA, question ? question.value : ''), function(ok) {
-            showToast(ok ? (question ? '已复制，去 AI 对话里粘贴吧' : '已复制，可直接粘贴分享') : '复制失败，请手动选择页面内容复制', !ok);
+        copyText(buildCopyText(window.QIMEN_PAN_DATA), function(ok) {
+            showToast(ok ? '已复制，去 AI 对话里粘贴吧' : '复制失败，请手动选择页面内容复制', !ok);
         });
     });
 
@@ -73,9 +72,8 @@ function showToast(msg, isError) {
 
 /**
  * 把排盘数据拼成便于分享的纯文本，末尾附给 AI 的要求
- * @param {String} [question] 具体想问的事
  */
-function buildCopyText(pan, question) {
+function buildCopyText(pan) {
     // 按显示宽度补齐（中文/全角占 2 列）
     function dispWidth(s) {
         s = String(s == null ? '' : s);
@@ -119,8 +117,6 @@ function buildCopyText(pan, question) {
     L.push('时家转盘奇门，' + js.method + '法定局' + (js.state ? '（' + js.state + '）' : ''));
     L.push('局数：' + js.fullName + '　旬首：' + pan.xunShouName + pan.xunShou);
     L.push('所问之事：' + b.purpose + (b.kind ? '（' + b.kind + '）' : ''));
-    question = String(question || '').trim();
-    if (question) L.push('具体问题：' + question);
     [['self', '求测人'], ['other', '对方或当事人']].forEach(function(item) {
         var who = pan.nianMing[item[0]];
         if (who) L.push(item[1] + '：' + who.year + ' 年生，年命' + who.ganZhi + '，落' + ga[who.gong].gongName + who.gong + '宫');

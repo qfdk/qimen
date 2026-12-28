@@ -30,7 +30,8 @@ test('每类事、各种定局与寄宫法的页面都能渲染', async () => {
                 assert.equal(res.status, 200);
                 assert.ok(!/undefined|NaN|\[object/.test(html), purpose);
                 assert.equal(html.match(/<a class="gong /g).length, 9);
-                assert.ok(html.includes('复制盘面给 AI') && !html.includes('推演过程'));
+                assert.equal(html.match(/id="copyPanBtn"/g).length, 1);
+                assert.ok(html.includes('>复制盘面给 AI</button>') && !html.includes('<textarea') && !html.includes('推演过程'));
                 assert.ok(html.includes(`ji=${encodeURIComponent(ji)}`), '换时辰的链接应保留寄宫法');
             }
         }
@@ -43,7 +44,7 @@ test('手机上不能双指缩放，输入框字号够大，聚焦时也不会�
     const read = file => fs.readFileSync(path.join(__dirname, '../public', file), 'utf8');
     // iOS 不理会 viewport 的限制，要靠样式和脚本
     assert.match(read('css/style-new.css'), /html, dialog \{[^}]*touch-action: pan-x pan-y/);
-    assert.match(read('css/style-new.css'), /input, select, textarea \{[^}]*font-size: 16px/);
+    assert.match(read('css/style-new.css'), /input, select \{[^}]*font-size: 16px/);
     const handlers = {};
     const context = { document: { addEventListener: (type, fn) => { handlers[type] = fn; } } };
     vm.runInNewContext(read('js/app.js'), context);
@@ -67,15 +68,14 @@ test('无效参数返回 400，不返回残缺的盘', async () => {
     }
 });
 
-test('复制给 AI 的文本完整：有盘、有问题、有年命，不带结论', () => {
+test('复制给 AI 的文本完整：有盘、有年命，不带结论', () => {
     const context = {};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), context);
     for (const purpose of qimen.PURPOSES) {
         const pan = qimen.calculate(new Date('2026-06-09T10:00:00'), { purpose, juMethod: '拆补', jiMethod: '坤二', birthYear: 1988 });
-        const text = context.buildCopyText(pan, ' 下个月换工作合不合适 ');
+        const text = context.buildCopyText(pan);
         assert.ok(!/undefined|NaN|\[object/.test(text), text);
         assert.ok(text.includes('乙庚加壬'));
-        assert.ok(text.includes('具体问题：下个月换工作合不合适\n'));
         assert.match(text, /求测人：1988 年生，年命戊辰，落.\d宫/);
         assert.ok(text.includes('AI看盘提示'));
         assert.ok(!/【解盘】|总断：/.test(text));
@@ -135,7 +135,10 @@ test('页面引用的样式、脚本与图标都存在', async () => {
     const html = await (await fetch(base)).text();
     const files = [...html.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:css|js|ico))"/g)].map(m => m[1]);
     assert.ok(files.length >= 3);
-    for (const file of files) assert.equal((await fetch(base + file)).status, 200, file);
+    const css = await (await fetch(`${base}/css/style-new.css`)).text();
+    const images = [...css.matchAll(/url\("(\/[^"]+)"\)/g)].map(m => m[1]);
+    assert.ok(images.length);
+    for (const file of [...files, ...images]) assert.equal((await fetch(base + file)).status, 200, file);
 });
 
 test('查询参数不解析嵌套语法，重复的参数按无效处理', async () => {
