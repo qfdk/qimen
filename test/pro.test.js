@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qimen-pro-'));
-fs.writeFileSync(path.join(dir, 'index.js'), `module.exports = () => ({ PURPOSES: ['综合', '事业', '财运', '健康', '寻人', '官司'], analyze() {
+fs.writeFileSync(path.join(dir, 'index.js'), `module.exports = () => ({ PURPOSES: ['综合', '事业', '财运', '婚姻', '健康', '学业', '出行', '失物', '寻人', '官司'], analyze() {
     const plain = { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '公开总断', suggestions: ['公开建议'],
         steps: [{ title: '公开标题', lines: [{ text: '公开结论' }] }], timing: ['公开应期'] };
     const full = { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '机密总断', suggestions: ['机密建议'],
@@ -111,6 +111,10 @@ test('先填出生年再解盘：没填时只给盘，页面和接口都不给�
         [{ purpose: '寻人', birth: '1990', seat: '9', nobirth: '1' }, '走失的人'], [{ purpose: '寻人', other: '1990' }, ''],
         [{ purpose: '事业', birth: '1990' }, ''], [{ purpose: '事业', proxy: '1', birth: '1990' }, ''],
         [{ purpose: '事业', proxy: '1', seat: '9', nobirth: '1', other: '1990' }, '当事人'],
+        ...['综合', '财运', '婚姻', '出行', '失物', '官司'].flatMap(purpose => [
+            [{ purpose, proxy: '1', birth: '1990' }, ''], [{ purpose, proxy: '1', seat: '9', nobirth: '1', other: '1990' }, '当事人']
+        ]),
+        [{ purpose: '学业', proxy: '1', birth: '1990' }, ''], [{ purpose: '学业', proxy: '1', seat: '9', nobirth: '1' }, '考生'],
         // 只劝人请律师，用不着出生年
         [{ purpose: '官司', kind: '被抓被查' }, ''], [{ purpose: '官司', kind: '被人起诉' }, '求测人']
     ];
@@ -136,7 +140,7 @@ test('先填出生年再解盘：没填时只给盘，页面和接口都不给�
     const skipped = await (await fetch(new URL(href, base))).text();
     assert.ok(skipped.includes('公开总断'));
     const links = [...skipped.matchAll(/href="(\/[^"]*\?[^"]+)"/g)].map(m => new URL(m[1].replace(/&(amp|#38);/g, '&'), base));
-    assert.ok(links.length > 5 && links.every(u => u.searchParams.get('nobirth') === '1'));
+    assert.ok(links.length > 5 && links.every(u => (u.searchParams.get('nobirth') === '1') !== (u.searchParams.get('proxy') === '1')));
     assert.match(skipped, /<dialog id="timeDialog"[\s\S]*name="nobirth" value="1"[\s\S]*<\/dialog>/);
     // 填上以后就不再带着
     assert.ok(!(await (await at('/custom', { birth: '1990', nobirth: '1' })).text()).includes('nobirth'));

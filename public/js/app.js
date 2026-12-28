@@ -101,8 +101,8 @@ function buildCopyText(pan) {
     L.push('值符：' + pan.zhiFuXing + '落' + place(pan.zhiFuGong) + '宫，值使：' + pan.zhiShiMen + '落' + place(pan.zhiShiGong) + '宫');
     L.push('日柱空亡：' + pan.kongWangZhi.join('') + '，驿马：' + pan.maStar.zhi);
     L.push('所问之事：' + purpose + (b.kind ? '（' + b.kind + '）' : ''));
-    var asker = b.proxy ? '当事人' : purpose === '学业' ? '考生' : '求测人';
-    if (b.proxy) L.push('替别人问，下面的当事人不是来问的人');
+    var asker = purpose === '学业' ? '考生' : b.proxy ? '当事人' : '求测人';
+    if (b.proxy) L.push('替别人问，下面的' + asker + '不是来问的人');
     [['self', asker],
         ['other', { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || (b.kind === '被抓被查' ? '当事人' : '对方')]].forEach(function(item) {
         var who = pan.nianMing[item[0]];

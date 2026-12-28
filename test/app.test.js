@@ -181,41 +181,76 @@ test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事�
     assert.equal(basicInfo.kind, '投资');
 });
 
-test('事业可以替别人问：填当事人的出生年，换回自己或换事类时不会认错人', async () => {
+test('能替别人问的事类：填当事人的出生年，换回自己、换事类时都不会认错人', async () => {
     const hrefs = html => [...html.matchAll(/href="(\/[^"]*\?[^"]+)"/g)].map(m => new URL(m[1].replace(/&(amp|#38);/g, '&'), base));
-    const at = async params => (await get('/custom', { ...AT, purpose: '事业', kind: '升职', ...params })).text();
-    const self = await at({ birth: '1975', other: '1960', seat: '9', nobirth: '1' });
-    assert.match(self, /求测人的出生年/);
-    const toProxy = hrefs(self).filter(u => u.searchParams.get('proxy') === '1');
-    assert.equal(toProxy.length, 1);
-    // 换人问，原来填的是自己的，不能当成家人的；对手还是那个对手
-    assert.deepEqual(['birth', 'seat', 'nobirth', 'other', 'kind'].map(k => toProxy[0].searchParams.get(k) || ''), ['', '', '', '1960', '升职']);
+    const copyOf = html => appJs.buildCopyText(JSON.parse(html.match(/QIMEN_PAN_DATA = (\{.*\});/)[1]));
+    const asks = qimen.PURPOSES.flatMap(purpose => (qimen.KINDS[purpose] || ['']).map(kind => ({ purpose, ...(kind && { kind }) })));
+    const at = async params => (await get('/custom', { ...AT, ...params })).text();
+    // 病人、走失的人、被抓的人另有一栏，不用再分替谁问
+    const apart = ({ purpose, kind }) => ['健康', '寻人'].includes(purpose) || kind === '被抓被查';
+    assert.equal(asks.filter(apart).length, 3);
+    for (const ask of asks) {
+        const why = JSON.stringify(ask);
+        if (apart(ask)) {
+            assert.ok(!(await at(ask)).includes('proxy=1'), why);
+            assert.equal((await get('/custom', { ...AT, ...ask, proxy: '1' })).status, 400, why);
+            assert.throws(() => qimen.calculate(new Date(), { ...ask, proxy: true }), /替谁问/);
+            continue;
+        }
+        const name = ask.purpose === '学业' ? '考生' : '当事人';
+        const self = await at({ ...ask, birth: '1975', other: '1960', seat: '9', nobirth: '1' });
+        assert.ok(self.includes(`${ask.purpose === '学业' ? '考生' : '求测人'}的出生年`), why);
+        const toProxy = hrefs(self).filter(u => u.searchParams.get('proxy') === '1');
+        assert.equal(toProxy.length, 1, why);
+        // 换人问，原来填的是自己的，不能当成家人的；对方还是那个人
+        assert.deepEqual(['birth', 'seat', 'nobirth', 'other', 'kind'].map(k => toProxy[0].searchParams.get(k) || ''), ['', '', '', '1960', ask.kind || ''], why);
 
-    const html = await at({ proxy: '1', birth: '1973', seat: '9' });
-    assert.match(html, /当事人的出生年/);
-    assert.ok(!/求测人的出生年|坐位（代替出生年）|是你。/.test(html));
-    assert.match(html, /<b>人<\/b>是当事人/);
-    assert.equal(html.match(/<b>人<\/b><\/span>/g).length, 1);
-    assert.equal(html.match(/name="proxy" value="1"/g).length, 2);
-    const links = hrefs(html);
-    const same = links.filter(u => u.searchParams.get('purpose') === '事业' && u.searchParams.get('birth') === '1973');
-    assert.ok(same.length >= 4 && same.every(u => u.searchParams.get('proxy') === '1'));
-    // 回到自己问、换成别的事，都不能把家人的出生年当成自己的
-    const rest = links.filter(u => !u.searchParams.get('proxy'));
-    assert.ok(rest.length >= 10 && rest.every(u => !u.searchParams.get('birth')));
-    for (const u of links) assert.equal((await fetch(u)).status, 200, u.href);
-
-    const copied = copyOf(html);
-    assert.match(copied, /\n替别人问，下面的当事人不是来问的人\n当事人：1973 年生/);
-    assert.ok(!/求测人|坐在/.test(copied));
-    assert.match(copyOf(await at({ proxy: '1' })), /没有当事人的出生年/);
-
-    for (const params of [{ proxy: 'x' }, { proxy: '1', purpose: '婚姻', kind: '' }]) {
-        const query = { ...AT, purpose: '事业', ...params };
-        if (!query.kind) delete query.kind;
-        assert.equal((await get('/custom', query)).status, 400);
+        const html = await at({ ...ask, proxy: '1', birth: '1973', other: '1960', seat: '9' });
+        assert.ok(html.includes(`${name}的出生年`), why);
+        assert.ok(!/求测人的出生年|坐位（代替出生年）|是你[，。]/.test(html), why);
+        assert.ok(html.includes(`<b>人</b>是${name}`), why);
+        assert.equal(html.match(/<b>人<\/b><\/span>/g).length, 1, why);
+        assert.equal(html.match(/name="proxy" value="1"/g).length, 2, why);
+        for (const u of hrefs(html)) {
+            const q = k => u.searchParams.get(k) || '';
+            const to = { purpose: q('purpose'), kind: q('kind') };
+            const back = !q('proxy');
+            // 家人的出生年只跟着“替别人问”走；回到自己问、换到另有一栏的事类，都要去掉
+            assert.equal(q('birth'), back ? '' : '1973', `${why} ${u.search}`);
+            if (apart(to)) assert.ok(back, `${why} ${u.search}`);
+            // 换了事，或者第二个人不再是同一种身份，就不带过去
+            assert.equal(q('other'), to.purpose === ask.purpose && !apart(to) ? '1960' : '', `${why} ${u.search}`);
+        }
+        const copied = copyOf(html);
+        assert.ok(copied.includes(`\n替别人问，下面的${name}不是来问的人\n${name}：1973 年生`), why);
+        assert.ok(!/求测人|坐在/.test(copied), why);
+        assert.ok(copyOf(await at({ ...ask, proxy: '1' })).includes(`没有${name}的出生年`), why);
     }
-    assert.ok(!(await (await get('/custom', { ...AT, purpose: '婚姻' })).text()).includes('proxy=1'));
+    for (const u of hrefs(await at({ purpose: '官司', kind: '被人起诉', proxy: '1', birth: '1973', other: '1960' }))) assert.equal((await fetch(u)).status, 200, u.href);
+    assert.equal((await get('/custom', { ...AT, proxy: 'x' })).status, 400);
+    // 用不上第二个人的事类不问，免得把孩子填到“对方”里
+    for (const [purpose, asked] of [['学业', false], ['出行', false], ['失物', false], ['综合', true], ['财运', true], ['婚姻', true], ['官司', true]]) {
+        assert.equal((await at({ purpose })).includes('<label>对方的出生年'), asked, purpose);
+    }
+    // 替孩子问考试，页面要说清楚怎么填
+    assert.match(await at({ purpose: '学业' }), /替孩子问，点“替别人问”/);
+    assert.ok(!(await at({ purpose: '学业', proxy: '1' })).includes('替孩子问'));
+});
+
+test('换所问之事，不把病人、走失的人当成另一件事里的对方', async () => {
+    for (const purpose of ['健康', '寻人', '婚姻']) {
+        const html = await (await get('/custom', { ...AT, purpose, birth: '1992', other: '1964' })).text();
+        const links = [...html.matchAll(/href="(\/[^"]*\?[^"]+)"/g)].map(m => new URL(m[1].replace(/&(amp|#38);/g, '&'), base).searchParams);
+        assert.ok(links.some(q => q.get('purpose') !== purpose));
+        for (const q of links) {
+            assert.equal(q.get('other') || '', q.get('purpose') === purpose ? '1964' : '', `${purpose} ${q}`);
+            if (!q.get('proxy')) assert.equal(q.get('birth'), '1992');
+        }
+    }
+    // 对方换成了被抓的人，也不是同一个
+    const sue = await (await get('/custom', { ...AT, purpose: '官司', kind: '起诉对方', birth: '1992', other: '1964' })).text();
+    const other = kind => new URL(sue.match(new RegExp(`href="([^"]*kind=${encodeURIComponent(kind)}[^"]*)"[^>]*>${kind}<`))[1].replace(/&(amp|#38);/g, '&'), base).searchParams.get('other');
+    assert.deepEqual([other('被人起诉'), other('被抓被查')], ['1964', null]);
 });
 
 test('页面引用的样式、脚本与图标都存在', async () => {

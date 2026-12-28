@@ -42,7 +42,7 @@ function panFromRequest(req) {
     if (!qimen.AN_METHODS.includes(anMethod)) reject('不支持的暗干排法');
     if (seat && !qimen.SEATS.includes(seat)) reject('不支持的方位');
     if (![nobirth, proxy].every(v => ['', '1'].includes(v))) reject('无效的参数');
-    if (proxy && !qimen.PROXY_PURPOSES.includes(purpose)) reject('这类事不分替谁问');
+    if (proxy && !qimen.canProxy({purpose, kind})) reject('这类事不分替谁问');
     const [birthYear, otherYear] = [birth, other].map(year => {
         if (year === '') return undefined;
         if (!YEAR_RE.test(year)) reject('无效的出生年');
@@ -71,30 +71,36 @@ function panFromRequest(req) {
  */
 function linkBuilder(date, pan, nobirth) {
     const pad = (n) => String(n).padStart(2, '0');
-    const {proxy} = pan.basicInfo;
+    const {purpose, kind, proxy} = pan.basicInfo;
     // now 为真时不带时间，回到此刻起局
     return ({now = false, shiftHours = 0, ...changes} = {}) => {
         const d = new Date(date.getTime());
         d.setHours(d.getHours() + shiftHours);
+        // 换了所问之事，细分就不再适用
+        const to = {purpose, ...(kind && !changes.purpose && {kind}), ...changes};
+        // 替人问时填的是当事人的出生年，只能跟着“替别人问”走
+        const stays = !proxy || qimen.canProxy(to);
+        // 换了事，或第二个人换了身份，就不是同一个人了
+        const sameOther = to.purpose === purpose && qimen.otherName(to) === qimen.otherName({purpose, kind});
         const query = new URLSearchParams({
             ...(!now && {
                 date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
                 time: `${pad(d.getHours())}:${pad(d.getMinutes())}`
             }),
-            purpose: pan.basicInfo.purpose,
-            // 换了所问之事，细分就不再适用
-            ...(pan.basicInfo.kind && !changes.purpose && {kind: pan.basicInfo.kind}),
+            purpose,
+            ...(to.kind && {kind: to.kind}),
             ju: pan.basicInfo.juMethod,
             ji: pan.basicInfo.jiMethod,
             an: pan.basicInfo.anMethod,
-            // 替人问时填的是当事人的出生年，换了所问之事就不能再带着
-            ...(proxy && !changes.purpose && {proxy: 1}),
-            ...(pan.nianMing.self && !(proxy && changes.purpose) && {birth: pan.nianMing.self.year}),
-            ...(pan.nianMing.other && {other: pan.nianMing.other.year}),
+            ...(proxy && stays && {proxy: 1}),
+            ...(pan.nianMing.self && stays && {birth: pan.nianMing.self.year}),
+            ...(pan.nianMing.other && sameOther && {other: pan.nianMing.other.year}),
             ...(pan.seat && {seat: pan.seat}),
             ...(nobirth && {nobirth: 1}),
             ...changes
         });
+        // 改成空的就是去掉
+        for (const [key, value] of [...query]) if (!value) query.delete(key);
         return `${now ? '/' : '/custom'}?${query}`;
     };
 }
@@ -115,8 +121,10 @@ app.get(['/', '/custom'], (req, res) => {
             anMethods: qimen.AN_METHODS,
             link: linkBuilder(date, pan, nobirth),
             nobirth,
-            canProxy: qimen.PROXY_PURPOSES.includes(pan.basicInfo.purpose),
+            canProxy: qimen.canProxy(pan.basicInfo),
             canSit: qimen.takesSeat(pan.basicInfo),
+            selfName: qimen.selfName(pan.basicInfo),
+            otherName: qimen.otherName(pan.basicInfo),
             isRealtime: req.path === '/',
             pro,
             canPro: hasPassword()
