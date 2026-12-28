@@ -170,7 +170,7 @@ test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事�
     assert.ok(!html.includes('再解盘'));
     // 还没认准哪一家，谈不上竞争对手
     const asks = async kind => (await (await get('/custom', { ...AT, purpose: '事业', kind })).text()).includes('竞争对手的出生年');
-    assert.deepEqual([await asks('找工作'), await asks('应聘')], [false, true]);
+    assert.deepEqual([await asks('找工作'), await asks('应聘'), await asks('复职')], [false, true, false]);
     // 被抓被查：问的是当事人，坐位代替不了，盘上也不标
     const held = await (await get('/custom', { ...AT, purpose: '官司', kind: '被抓被查', seat: 9 })).text();
     assert.match(held, /当事人的出生年/);

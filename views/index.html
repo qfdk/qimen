@@ -18,6 +18,8 @@ const need = qimen.needBirth;
 const solves = !!(an || need);
 // 问病、找人，要紧的是那个人的出生年
 const otherFirst = ['健康', '寻人'].includes(purpose);
+// 还没认准哪一家，或问的是回原来的位子，都谈不上竞争对手
+const hasRival = !['找工作', '复职'].includes(kind);
 const seated = canSit && !self && qimen.seat;
 // 断局模块另外认定了哪一宫是求测人
 const stand = an && an.stand;
@@ -110,7 +112,7 @@ const stand = an && an.stand;
                 <button type="button" class="copy<%= solves ? '' : ' primary' %>" id="copyPanBtn">复制盘面给 AI</button>
             </section>
 
-            <form id="ask" class="ask<%= canSit && kind !== '找工作' ? ' three' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
+            <form id="ask" class="ask<%= canSit && hasRival ? ' three' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
                 <% if (!isRealtime) { %>
                 <input type="hidden" name="date" value="<%= panDate %>">
                 <input type="hidden" name="time" value="<%= panTime.slice(0, 5) %>">
@@ -129,7 +131,7 @@ const stand = an && an.stand;
                 <label><%= selfName %>的出生年
                     <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="<%= otherFirst ? '选填' : '如 1988' %>" value="<%= self ? self.year : '' %>">
                 </label>
-                <% if (kind !== '找工作') { %>
+                <% if (hasRival) { %>
                 <label><%= otherName %>的出生年
                     <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="<%= otherFirst ? '如 1988' : '选填' %>" value="<%= other ? other.year : '' %>">
                 </label>
