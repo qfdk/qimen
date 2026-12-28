@@ -94,7 +94,7 @@ const stand = an && an.stand;
                     <% }) %>
                 </div>
                 <p class="legend"><% if (self || seated || stand) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
-                <button type="button" class="copy<%= an ? '' : ' primary' %>" id="copyPanBtn"><%= full ? '复制排盘与解说' : '复制盘面给 AI' %></button>
+                <button type="button" class="copy<%= an ? '' : ' primary' %>" id="copyPanBtn">复制盘面给 AI</button>
             </section>
 
             <form id="ask" class="ask<%= canSit ? ' has-seat' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
@@ -288,7 +288,7 @@ const stand = an && an.stand;
         <form method="dialog"><button class="primary">关闭</button></form>
     </dialog>
 
-    <script>window.QIMEN_PAN_DATA = <%- JSON.stringify(qimen).replace(/</g, '\\u003c') %>;</script>
+    <script>window.QIMEN_PAN_DATA = <%- JSON.stringify({ ...qimen, analysis: undefined }).replace(/</g, '\\u003c') %>;</script>
     <script src="/js/app.js"></script>
 </body>
 

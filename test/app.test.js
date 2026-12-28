@@ -68,20 +68,59 @@ test('无效参数返回 400，不返回残缺的盘', async () => {
     }
 });
 
-test('复制给 AI 的文本完整：有盘、有年命，不带结论', () => {
-    const context = {};
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), context);
-    for (const purpose of qimen.PURPOSES) {
-        const pan = qimen.calculate(new Date('2026-06-09T10:00:00'), { purpose, juMethod: '拆补', jiMethod: '坤二', birthYear: 1988 });
-        const text = context.buildCopyText(pan);
-        assert.ok(!/undefined|NaN|\[object/.test(text), text);
-        assert.ok(text.includes('乙庚加壬'));
-        assert.match(text, /求测人：1988 年生，年命戊辰，落.\d宫/);
-        assert.ok(text.includes('AI看盘提示'));
-        assert.ok(!/【解盘】|总断：/.test(text));
-        assert.ok(!text.includes('先问清楚再断'));
-        assert.ok(context.buildCopyText({ ...pan, nianMing: {} }).includes('先问清楚再断'));
+// 页面上的盘怎么复制，就用同一份数据和同一个函数
+const appJs = {};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), appJs);
+const copyOf = html => appJs.buildCopyText(JSON.parse(html.match(/QIMEN_PAN_DATA = (.*);<\/script>/)[1]));
+
+test('复制给 AI 的盘与页面逐宫一致，各种排法都一样', async () => {
+    let n = 0;
+    for (const ju of qimen.JU_METHODS) for (const ji of qimen.JI_METHODS) for (const an of qimen.AN_METHODS) {
+        for (const [date, time] of [['2026-06-09', '10:00'], ['2025-12-28', '03:30'], ['2024-02-29', '23:10'], ['2023-09-17', '16:45']]) {
+            const html = await (await get('/custom', { date, time, ju, ji, an, birth: '1988', other: '1990' })).text();
+            const text = copyOf(html);
+            const rows = text.split('\n').filter(l => l.startsWith('│')).map(l => l.split('│').slice(1, 4).map(s => s.trim()));
+            assert.equal(rows.length, 18);
+            const shown = [...html.matchAll(/<a class="gong [\s\S]*?<\/a>/g)].map(m => {
+                const pick = cls => m[0].match(new RegExp(`<span class="${cls}[^>]*>([\\s\\S]*?)</span>`))[1].replace(/<[^>]+>/g, '').trim();
+                return [pick('name'), pick('shen'), pick('xing'), pick('men'), `${pick('tian')}${pick('ji')}加${pick('di')}`,
+                    [pick('an') && `暗${pick('an')}`, ...pick('flags')].filter(Boolean).join(' ')];
+            });
+            shown.forEach((cell, k) => cell.forEach((v, line) => assert.equal(rows[Math.floor(k / 3) * 6 + line][k % 3], v, `${date} ${ju} ${ji} ${an}`)));
+            for (const [, name] of html.matchAll(/<\/span><strong>([^<]+)<\/strong>：/g)) assert.ok(text.includes(name), name);
+            for (const m of html.matchAll(/<b>(人|对)<\/b>[\s\S]*?class="name">([^<]+)</g)) assert.match(text, new RegExp(`${m[1] === '人' ? '求测人' : '对方'}：.*落${m[2]}宫`));
+            assert.ok(text.includes(`${date} ${time}\n`) && text.includes(`${ju}法`) && text.includes(`暗干：${an}`));
+            n += 1;
+        }
     }
+    assert.ok(n >= 40);
+});
+
+test('复制给 AI 的只有盘面事实，不带吉凶判断和断法', () => {
+    for (const purpose of qimen.PURPOSES) {
+        for (let day = 1; day <= 28; day++) {
+            const pan = qimen.calculate(new Date(2026, 5, day, day % 24), { purpose, juMethod: '拆补', jiMethod: '坤二', birthYear: 1988 });
+            const text = appJs.buildCopyText(pan);
+            assert.ok(!/undefined|NaN|\[object/.test(text), text);
+            assert.ok(!/[\[【]?(大吉|小吉|大凶|小凶)|\[[吉凶平]\]|为吉|为凶|总断|解盘|应期|用神|九宫详解|主[^要]/.test(text), text);
+            for (const g of pan.geju) assert.ok(!text.includes(g.explain), g.explain);
+            for (const a of Object.values(pan.jiuGongAnalysis)) for (const f of a.factors) assert.ok(!text.includes(f.text), f.text);
+            assert.match(text, /1988 年生，年命戊辰，落.[一二三四五六七八九]宫/);
+            assert.ok(!text.includes('先问清楚'));
+            assert.ok(appJs.buildCopyText({ ...pan, nianMing: {} }).includes('先问清楚'));
+        }
+    }
+});
+
+test('复制的文字里，人的称呼和坐位与页面一致', () => {
+    const text = (purpose, o) => appJs.buildCopyText(qimen.calculate(new Date('2026-06-09T10:00:00'), { purpose, ...o }));
+    for (const [purpose, name] of [['健康', '病人'], ['寻人', '走失的人'], ['事业', '竞争对手'], ['婚姻', '对方']]) {
+        assert.match(text(purpose, { otherYear: 1990 }), new RegExp(`\n${name}：1990 年生`));
+    }
+    assert.match(text('学业', { birthYear: 1988 }), /\n考生：1988 年生/);
+    assert.match(text('事业', { seat: '9' }), /坐在正南/);
+    // 病人、走失的人不在跟前，页面不看坐位，复制时也不能写
+    for (const purpose of ['健康', '寻人']) assert.ok(!/坐在/.test(text(purpose, { seat: '9' })));
 });
 
 test('“此刻起局”保留所问之事与出生年，且不带时间', async () => {
@@ -109,10 +148,8 @@ test('没有出生年可选坐位：盘上标人，链接保留；填了出生�
     const sick = await (await get('/custom', { ...AT, purpose: '健康', seat: '9' })).text();
     assert.equal(marks(sick), 0);
     assert.ok(!sick.includes('<select name="seat">'));
-    const context = {};
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), context);
-    assert.match(context.buildCopyText(at({})), /坐在正南，以离9宫代替年命/);
-    assert.ok(!/代替年命|先问清楚/.test(context.buildCopyText(at({ birthYear: 1988 }))));
+    assert.match(appJs.buildCopyText(at({})), /坐在正南，以离九宫代替年命/);
+    assert.ok(!/代替年命|先问清楚/.test(appJs.buildCopyText(at({ birthYear: 1988 }))));
 });
 
 test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事类则去掉', async () => {

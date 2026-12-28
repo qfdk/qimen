@@ -52,8 +52,6 @@ function showGong(id) {
     dialog.showModal();
 }
 
-var JIXIONG_CN = { ji: '吉', xiong: '凶', ping: '平' };
-
 /** 轻提示：固定定位的浮层，不会挤动页面 */
 var toastTimer = null;
 function showToast(msg, isError) {
@@ -71,178 +69,77 @@ function showToast(msg, isError) {
 }
 
 /**
- * 把排盘数据拼成便于分享的纯文本，末尾附给 AI 的要求
+ * 把盘面拼成给 AI 的纯文本。只写盘面事实，吉凶解释、总断、推演一律不带，
+ * 专业模式复制出去的也和访客一样
  */
 function buildCopyText(pan) {
-    // 按显示宽度补齐（中文/全角占 2 列）
-    function dispWidth(s) {
-        s = String(s == null ? '' : s);
-        var w = 0;
-        for (var i = 0; i < s.length; i++) {
-            var c = s.charCodeAt(i);
-            w += (c >= 0x2E80 && c <= 0x9FFF) ||
-                 (c >= 0xAC00 && c <= 0xD7A3) ||
-                 (c >= 0xF900 && c <= 0xFAFF) ||
-                 (c >= 0xFE30 && c <= 0xFE6F) ||
-                 (c >= 0xFF00 && c <= 0xFF60) ||
-                 (c >= 0xFFE0 && c <= 0xFFE6) ? 2 : 1;
-        }
-        return w;
-    }
-    function padR(s, w) {
-        s = String(s == null ? '' : s);
-        var d = w - dispWidth(s);
-        return d > 0 ? s + new Array(d + 1).join(' ') : s;
-    }
+    // 按显示宽度居中（中文/全角占 2 列）
     function padC(s, w) {
-        s = String(s == null ? '' : s);
-        var d = w - dispWidth(s);
+        var d = w;
+        for (var i = 0; i < s.length; i++) d -= s.charCodeAt(i) >= 0x2E80 ? 2 : 1;
         if (d <= 0) return s;
         var l = Math.floor(d / 2);
-        return new Array(l + 1).join(' ') + s + new Array(d - l + 1).join(' ');
+        return ' '.repeat(l) + s + ' '.repeat(d - l);
     }
 
-    var b = pan.basicInfo || {};
-    var sz = pan.siZhu || {};
-    var js = pan.juShu || {};
-    // 访客的解盘不带所看的宫，复制时只给盘面，由 AI 自己断
-    var an = pan.analysis && pan.analysis.roles ? pan.analysis : null;
-    var ga = pan.jiuGongAnalysis || {};
+    var b = pan.basicInfo;
+    var sz = pan.siZhu;
+    var js = pan.juShu;
+    var ga = pan.jiuGongAnalysis;
+    var place = function(g) { return ga[g].gongName + '一二三四五六七八九'[g - 1]; };
+    var purpose = b.purpose;
+    // 病人、走失的人不在跟前，坐位代替不了
+    var seated = pan.seat && !pan.nianMing.self && purpose !== '健康' && purpose !== '寻人';
     var L = [];
 
     L.push('【奇门遁甲排盘】');
-    L.push('公历：' + (b.date || ''));
-    L.push('农历：' + (b.lunarDate || ''));
-    L.push('四柱：' + [sz.year, sz.month, sz.day, sz.time].filter(Boolean).join(' '));
-    L.push('时家转盘奇门，' + js.method + '法定局' + (js.state ? '（' + js.state + '）' : ''));
-    L.push('局数：' + js.fullName + '　旬首：' + pan.xunShouName + pan.xunShou);
-    L.push('所问之事：' + b.purpose + (b.kind ? '（' + b.kind + '）' : ''));
-    [['self', '求测人'], ['other', '对方或当事人']].forEach(function(item) {
+    L.push('公历：' + b.date.slice(0, 16));
+    L.push('农历：' + b.lunarDate);
+    L.push('四柱：' + [sz.year, sz.month, sz.day, sz.time].join(' '));
+    L.push('排法：时家转盘，' + js.method + '法定局，中五寄' + (pan.jiGong === '8' ? '艮八' : '坤二') + '宫，暗干：' + b.anMethod);
+    L.push('局数：' + js.fullName + '，旬首：' + pan.xunShouName + pan.xunShou);
+    L.push('值符：' + pan.zhiFuXing + '落' + place(pan.zhiFuGong) + '宫，值使：' + pan.zhiShiMen + '落' + place(pan.zhiShiGong) + '宫');
+    L.push('日柱空亡：' + pan.kongWangZhi.join('') + '，驿马：' + pan.maStar.zhi);
+    L.push('所问之事：' + purpose + (b.kind ? '（' + b.kind + '）' : ''));
+    [['self', purpose === '学业' ? '考生' : '求测人'],
+        ['other', { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || '对方']].forEach(function(item) {
         var who = pan.nianMing[item[0]];
-        if (who) L.push(item[1] + '：' + who.year + ' 年生，年命' + who.ganZhi + '，落' + ga[who.gong].gongName + who.gong + '宫');
+        if (who) L.push(item[1] + '：' + who.year + ' 年生，年命' + who.ganZhi + '，落' + place(who.gong) + '宫');
     });
-    var seated = pan.seat && !pan.nianMing.self;
-    if (seated) L.push('求测人：没有出生年，坐在' + ga[pan.seat].direction + '，以' + ga[pan.seat].gongName + pan.seat + '宫代替年命');
-    L.push('值符：' + (pan.zhiFuXing || '') + '(' + (pan.zhiFuGong || '') + '宫)'
-         + '　值使：' + (pan.zhiShiMen || '') + '(' + (pan.zhiShiGong || '') + '宫)');
-    var kw = (pan.kongWangZhi || []).join('') || '无';
-    var ma = (pan.maStar && pan.maStar.zhi) || '无';
-    L.push('空亡：' + kw + '　驿马：' + ma + (an ? '　总断：' + an.overallJiXiongText : ''));
+    if (seated) L.push((purpose === '学业' ? '考生' : '求测人') + '：没有出生年，坐在' + ga[pan.seat].direction + '，以' + place(pan.seat) + '宫代替年命');
     L.push('');
 
-    // 九宫格（屏幕排列：4-9-2 / 3-5-7 / 8-1-6）
-    var NUM_CN = {'1':'一','2':'二','3':'三','4':'四','5':'五','6':'六','7':'七','8':'八','9':'九'};
-    var layout = [['4','9','2'], ['3','5','7'], ['8','1','6']];
+    // 九宫格，和页面同一个排列：每宫依次为宫名、八神、九星、八门、天盘加地盘、暗干与空亡驿马
     var CW = 9;
-    function cellLines(g) {
-        var a = ga[g] || {};
-        var name = (a.gongName || '') + (NUM_CN[g] || '');
-        var shen = a.shen || '';
-        var xing = a.xing || '';
-        var men  = a.men || '';
-        var td   = a.tianGan + a.jiGan + '加' + a.diGan;
-        // 末行：暗干 + 空亡/驿马标记
-        var tail = '';
-        if (a.anGan) tail += '暗' + a.anGan;
-        if (a.kongWang) tail += ' 空';
-        if (a.yiMa) tail += ' 马';
-        return [
-            padC(name, CW),
-            padC(shen, CW),
-            padC(xing, CW),
-            padC(men, CW),
-            padC(td, CW),
-            padC(tail, CW)
-        ];
-    }
-    function rowBorder(left, mid, right) {
-        var seg = new Array(CW + 3).join('─');
+    var border = function(left, mid, right) {
+        var seg = '─'.repeat(CW + 2);
         return left + seg + mid + seg + mid + seg + right;
-    }
-    L.push(rowBorder('┌', '┬', '┐'));
-    for (var r = 0; r < layout.length; r++) {
-        var cells = layout[r].map(cellLines);
-        for (var li = 0; li < 6; li++) {
-            L.push('│ ' + cells[0][li] + ' │ ' + cells[1][li] + ' │ ' + cells[2][li] + ' │');
-        }
-        if (r < layout.length - 1) L.push(rowBorder('├', '┼', '┤'));
-    }
-    L.push(rowBorder('└', '┴', '┘'));
+    };
+    var cells = function(g) {
+        var a = ga[g];
+        var tail = [a.anGan && '暗' + a.anGan, a.kongWang && '空', a.yiMa && '马'].filter(Boolean).join(' ');
+        return [place(g), a.shen, a.xing, a.men, a.tianGan + a.jiGan + '加' + a.diGan, tail].map(function(s) { return padC(s, CW); });
+    };
+    L.push(border('┌', '┬', '┐'));
+    [['4', '9', '2'], ['3', '5', '7'], ['8', '1', '6']].forEach(function(row, r) {
+        if (r) L.push(border('├', '┼', '┤'));
+        var cols = row.map(cells);
+        cols[0].forEach(function(_, k) {
+            L.push('│ ' + cols.map(function(col) { return col[k]; }).join(' │ ') + ' │');
+        });
+    });
+    L.push(border('└', '┴', '┘'));
     L.push('');
 
-    // 格局
-    L.push('【格局】');
-    if (pan.geju && pan.geju.length) {
-        pan.geju.forEach(function(g) {
-            var tag = '[' + (JIXIONG_CN[g.jiXiong] || '平') + ']';
-            var where = g.gong ? '（' + g.gong + '宫）' : '';
-            L.push(tag + ' ' + g.name + where + ' — ' + g.explain);
-        });
-    } else {
-        L.push('本盘未见显著格局。');
-    }
+    L.push('盘中格局：' + (pan.geju.map(function(g) { return g.name + (g.gong ? '（' + place(g.gong) + '宫）' : ''); }).join('、') || '无'));
     L.push('');
 
-    // 解盘
-    if (an) {
-        L.push('【解盘】');
-        L.push(an.overallJiXiongText + '：' + an.summary);
-        an.roles.forEach(function(r) {
-            L.push('- ' + r.label + '：落' + r.gongName + r.gong + '宫（' + r.direction + '），' + r.jiXiongText + (r.kongWang ? '，空亡' : ''));
-        });
-        (an.steps || []).forEach(function(s) {
-            L.push('■ ' + s.title);
-            s.lines.forEach(function(l) { L.push('  - ' + l.text + (l.basis ? '〔' + l.basis + '〕' : '')); });
-        });
-        if (an.timing.length) L.push('应期：' + an.timing.join('；'));
-        an.suggestions.forEach(function(s, i) {
-            L.push((i + 1) + '. ' + s);
-        });
-        L.push('');
-    }
-
-    // 九宫详解
-    L.push('【九宫详解】');
-    for (var gi = 1; gi <= 9; gi++) {
-        var a = ga[gi];
-        if (!a) continue;
-        var head = gi + '宫 ' + (a.gongName || '') + '（' + (a.direction || '') + '）'
-                 + (a.jiXiongText || '');
-        var elems = [];
-        if (a.shen) elems.push(a.shen);
-        if (a.xing) elems.push(a.xing + (a.xingAlias ? '(' + a.xingAlias + ')' : ''));
-        if (a.men) elems.push(a.men);
-        var ganLine = '';
-        if (a.tianGan || a.diGan) ganLine = a.tianGan + a.jiGan + '加' + a.diGan;
-        if (a.anGan) ganLine += (ganLine ? ' ' : '') + '暗' + a.anGan;
-        var tags = [];
-        if (a.keYing) tags.push('[' + (JIXIONG_CN[a.keYing.jiXiong] || '平') + ']' + a.keYing.name);
-        if (a.menPo) tags.push('门迫');
-        if (a.kongWang) tags.push('空亡');
-        if (a.yiMa) tags.push('驿马');
-        L.push(head + (elems.length ? '｜' + elems.join('·') : '')
-                 + (ganLine ? '｜' + ganLine : '')
-                 + (tags.length ? '｜' + tags.join(' ') : ''));
-        if (a.explain) L.push(a.explain);
-        L.push('');
-    }
-
-    // AI 看盘提示（随盘复制，约束 AI 严格按本盘解断，勿自行排盘或生造格局）
-    var tips = [
-        '以本盘所列星门神干为准。本盘中五宫寄' + (pan.jiGong === '8' ? '艮八宫，天禽与天任同宫（显示“禽任”）' : '坤二宫，天禽与天芮同宫（显示“禽芮”）') + '，该宫天盘的第二个干是中五之干。',
-        an ? '结合上面“解盘”所列各宫，看强弱与宫间生克。' : '先按所问之事选定用神，说明为什么选它，再看用神宫、求测人年命宫与值符、值使宫之间的生克。',
-        '八门：休、生、开为吉，景为平，伤、杜、死、惊为凶。门克宫为门迫；凶门受宫克则凶势减轻。',
-        '九星：辅、冲、任、禽、心为吉，英、柱小凶，蓬、芮大凶，再看月令旺衰。',
-        '八神：值符、太阴、六合、九地、九天为吉，腾蛇、白虎、玄武为凶。',
-        '空亡之宫吉凶减半，待填实或冲实；驿马主变动、快速。格局只用盘中已标注的，勿编造。',
-        '输出顺序：总断、用神、关键格局、可执行的建议。' + (an ? '上面的“解盘”由固定规则算出，如有不同判断请说明理由；' : '每条判断都写明依据盘中哪一宫；') + '不确定处明说。',
-        '涉及健康、法律、投资或人身安全时，提醒找专业人士或报警，不要只凭盘面下结论。'
-    ];
-    if (!an && !pan.nianMing.self && !seated) tips.push('没有提供求测人的出生年。如果需要，先问清楚再断。');
-    L.push('【AI看盘提示】');
-    L.push('以上为时家转盘奇门排盘结果，请严格按以下规则分析，勿自行重新排盘或改动盘内数据：');
-    tips.forEach(function(t, i) { L.push((i + 1) + '. ' + t); });
-
+    L.push('请根据这个盘分析所问之事。');
+    L.push('- 上面只有盘面，没有附任何判断，请你自己断，每条都说明看的是哪一宫。');
+    L.push('- 盘已排好，不要重排，也不要改动。每格从上到下是宫名、八神、九星、八门、天盘干加地盘干、暗干；“空”是空亡，“马”是驿马。');
+    L.push('- 天盘写着两个干的那一宫，第二个是中五宫寄来的干。');
+    if (!pan.nianMing.self && !seated) L.push('- 没有求测人的出生年，需要的话先问清楚。');
+    L.push('- 拿不准就直说。涉及健康、法律、投资或人身安全，提醒找专业人士或报警。');
     return L.join('\n');
 }
 

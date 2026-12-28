@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qimen-pro-'));
 fs.writeFileSync(path.join(dir, 'index.js'), `module.exports = () => ({ PURPOSES: ['综合', '财运'], analyze() {
@@ -40,6 +41,11 @@ const PAGE = '/custom?date=2026-06-09&time=10%3A00';
 const page = async (cookie = '') => (await fetch(base + PAGE, { headers: { cookie } })).text();
 const api = async (cookie = '') => (await fetch(`${base}/api/qimen?date=2026-06-09&time=10:00`, { headers: { cookie } })).text();
 const enter = body => fetch(`${base}/pro`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ back: PAGE, ...body }) });
+const copyOf = text => {
+    const context = {};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/app.js'), 'utf8'), context);
+    return context.buildCopyText(JSON.parse(text.match(/QIMEN_PAN_DATA = (.*);<\/script>/)[1]));
+};
 const cookieOf = res => (res.headers.get('set-cookie') || '').split(';')[0];
 
 test('没设密码：依据谁也看不到，也不显示入口', async () => {
@@ -81,6 +87,10 @@ test('输对密码才看得到，改密码后旧登录失效，也能退出', as
     const html = await page(cookie);
     for (const word of ['机密总断', '机密依据', '机密用神', '机密判断', '机密应期', '退出专业模式']) assert.ok(html.includes(word), word);
     assert.ok((await api(cookie)).includes('机密依据'));
+    // 专业模式复制给 AI 的，和访客一字不差，推演不外带
+    const copied = copyOf(html);
+    assert.equal(copied, copyOf(await page()));
+    assert.ok(copied.includes('【奇门遁甲排盘】') && !/机密|公开/.test(copied));
     // 带解盘的页面不得被中间缓存留给别人
     assert.match((await fetch(base + PAGE, { headers: { cookie } })).headers.get('cache-control'), /private/);
 
