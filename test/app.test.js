@@ -121,6 +121,8 @@ test('复制的文字里，人的称呼和坐位与页面一致', () => {
     assert.match(text('事业', { seat: '9' }), /坐在正南/);
     // 病人、走失的人不在跟前，页面不看坐位，复制时也不能写
     for (const purpose of ['健康', '寻人']) assert.ok(!/坐在/.test(text(purpose, { seat: '9' })));
+    assert.ok(!/坐在/.test(text('官司', { kind: '被抓被查', seat: '9' })));
+    assert.match(text('官司', { kind: '被抓被查', otherYear: 1990 }), /\n当事人：1990 年生/);
 });
 
 test('“此刻起局”保留所问之事与出生年，且不带时间', async () => {
@@ -166,6 +168,11 @@ test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事�
     // 还没认准哪一家，谈不上竞争对手
     const asks = async kind => (await (await get('/custom', { ...AT, purpose: '事业', kind })).text()).includes('竞争对手的出生年');
     assert.deepEqual([await asks('找工作'), await asks('应聘')], [false, true]);
+    // 被抓被查：问的是当事人，坐位代替不了，盘上也不标
+    const held = await (await get('/custom', { ...AT, purpose: '官司', kind: '被抓被查', seat: 9 })).text();
+    assert.match(held, /当事人的出生年/);
+    assert.ok(!/坐位（代替出生年）|<b>人<\/b>/.test(held));
+    assert.match(await (await get('/custom', { ...AT, purpose: '官司', seat: 9 })).text(), /对方的出生年[\s\S]*坐位（代替出生年）/);
     assert.equal((await get('/custom', { ...AT, purpose: '婚姻', kind: '讨债' })).status, 400);
     const { basicInfo } = await (await get('/api/qimen', { ...AT, purpose: '财运' })).json();
     assert.equal(basicInfo.kind, '投资');

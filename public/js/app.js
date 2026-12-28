@@ -89,7 +89,7 @@ function buildCopyText(pan) {
     var place = function(g) { return ga[g].gongName + '一二三四五六七八九'[g - 1]; };
     var purpose = b.purpose;
     // 病人、走失的人不在跟前，坐位代替不了
-    var seated = pan.seat && !pan.nianMing.self && purpose !== '健康' && purpose !== '寻人';
+    var seated = pan.seat && !pan.nianMing.self && purpose !== '健康' && purpose !== '寻人' && b.kind !== '被抓被查';
     var L = [];
 
     L.push('【奇门遁甲排盘】');
@@ -102,7 +102,7 @@ function buildCopyText(pan) {
     L.push('日柱空亡：' + pan.kongWangZhi.join('') + '，驿马：' + pan.maStar.zhi);
     L.push('所问之事：' + purpose + (b.kind ? '（' + b.kind + '）' : ''));
     [['self', purpose === '学业' ? '考生' : '求测人'],
-        ['other', { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || '对方']].forEach(function(item) {
+        ['other', { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || (b.kind === '被抓被查' ? '当事人' : '对方')]].forEach(function(item) {
         var who = pan.nianMing[item[0]];
         if (who) L.push(item[1] + '：' + who.year + ' 年生，年命' + who.ganZhi + '，落' + place(who.gong) + '宫');
     });

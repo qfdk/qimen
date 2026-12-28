@@ -10,9 +10,9 @@ const [panDate, panTime] = qimen.basicInfo.date.split(' ');
 const { self, other } = qimen.nianMing;
 const { purpose, kind, juMethod, jiMethod, anMethod } = qimen.basicInfo;
 // 第二个人是谁，随所问之事而变
-const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || '对方';
-// 病人、走失的人不在跟前，坐位代替不了
-const canSit = !['健康', '寻人'].includes(purpose);
+const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || (kind === '被抓被查' ? '当事人' : '对方');
+// 病人、走失的人、被抓的人不在跟前，坐位代替不了
+const canSit = !['健康', '寻人'].includes(purpose) && kind !== '被抓被查';
 const seated = canSit && !self && qimen.seat;
 // 断局模块另外认定了哪一宫是求测人
 const stand = an && an.stand;
