@@ -15,6 +15,8 @@ const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞
 // 病人、走失的人不在跟前，坐位代替不了
 const canSit = !['健康', '寻人'].includes(purpose);
 const seated = canSit && !self && qimen.seat;
+// 断局模块另外认定了哪一宫是求测人
+const stand = an && an.stand;
 %>
 <head>
     <meta charset="utf-8">
@@ -89,7 +91,7 @@ const seated = canSit && !self && qimen.seat;
             </label>
             <% } else if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
             <button type="submit" class="primary"><%= an ? '解盘' : '排盘' %></button>
-            <p class="hint"><% if (!self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
+            <p class="hint"><% if (stand) { %><strong>没填出生年，先用起局的日子代表你；填上就按出生年看。</strong><% } else if (!self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
         </form>
 
         <div class="layout">
@@ -114,7 +116,7 @@ const seated = canSit && !self && qimen.seat;
                     <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
                     <% }) %>
                 </div>
-                <p class="legend"><% if (self || seated) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
+                <p class="legend"><% if (self || seated || stand) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
                 <dl class="facts">
                     <dt>定局</dt><dd><%= qimen.juShu.fullName %>，<%= qimen.juShu.method %>法<%= qimen.juShu.state ? '，' + qimen.juShu.state : '' %></dd>
                     <dt>符使</dt><dd>值符<%= qimen.zhiFuXing %>落<%= gongText(qimen.zhiFuGong) %>，值使<%= qimen.zhiShiMen %>落<%= gongText(qimen.zhiShiGong) %></dd>
