@@ -29,7 +29,7 @@ const MIN_YEAR = 1600;
  * 校验请求参数并排盘；参数有误时抛出带 status 的错误
  */
 function panFromRequest(req) {
-    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', kind = (qimen.KINDS[purpose] || [''])[0], ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], an: anMethod = qimen.AN_METHODS[0], birth = '', other = '', seat = '', nobirth = ''} = req.query;
+    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', kind = (qimen.KINDS[purpose] || [''])[0], ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], an: anMethod = qimen.AN_METHODS[0], birth = '', other = '', seat = '', nobirth = '', proxy = ''} = req.query;
     const reject = (message) => {
         throw Object.assign(new Error(message), {status: 400});
     };
@@ -41,7 +41,8 @@ function panFromRequest(req) {
     if (!qimen.JI_METHODS.includes(jiMethod)) reject('不支持的寄宫方法');
     if (!qimen.AN_METHODS.includes(anMethod)) reject('不支持的暗干排法');
     if (seat && !qimen.SEATS.includes(seat)) reject('不支持的方位');
-    if (!['', '1'].includes(nobirth)) reject('无效的参数');
+    if (![nobirth, proxy].every(v => ['', '1'].includes(v))) reject('无效的参数');
+    if (proxy && !qimen.PROXY_PURPOSES.includes(purpose)) reject('这类事不分替谁问');
     const [birthYear, otherYear] = [birth, other].map(year => {
         if (year === '') return undefined;
         if (!YEAR_RE.test(year)) reject('无效的出生年');
@@ -57,7 +58,7 @@ function panFromRequest(req) {
     } else {
         date = resolveUserDate(req.headers.cookie);
     }
-    const pan = qimen.calculate(date, {purpose, kind, juMethod, jiMethod, anMethod, birthYear, otherYear, seat});
+    const pan = qimen.calculate(date, {purpose, kind, juMethod, jiMethod, anMethod, proxy: proxy === '1', birthYear, otherYear, seat});
     const pro = isPro(req);
     const view = pro ? pan : plainView(pan);
     // 先有出生年，才知道哪一宫是当事的人；缺了就只给盘，不给结论。没接断局模块时本来就只排盘
@@ -70,6 +71,7 @@ function panFromRequest(req) {
  */
 function linkBuilder(date, pan, nobirth) {
     const pad = (n) => String(n).padStart(2, '0');
+    const {proxy} = pan.basicInfo;
     // now 为真时不带时间，回到此刻起局
     return ({now = false, shiftHours = 0, ...changes} = {}) => {
         const d = new Date(date.getTime());
@@ -85,7 +87,9 @@ function linkBuilder(date, pan, nobirth) {
             ju: pan.basicInfo.juMethod,
             ji: pan.basicInfo.jiMethod,
             an: pan.basicInfo.anMethod,
-            ...(pan.nianMing.self && {birth: pan.nianMing.self.year}),
+            // 替人问时填的是当事人的出生年，换了所问之事就不能再带着
+            ...(proxy && !changes.purpose && {proxy: 1}),
+            ...(pan.nianMing.self && !(proxy && changes.purpose) && {birth: pan.nianMing.self.year}),
             ...(pan.nianMing.other && {other: pan.nianMing.other.year}),
             ...(pan.seat && {seat: pan.seat}),
             ...(nobirth && {nobirth: 1}),
@@ -111,6 +115,7 @@ app.get(['/', '/custom'], (req, res) => {
             anMethods: qimen.AN_METHODS,
             link: linkBuilder(date, pan, nobirth),
             nobirth,
+            canProxy: qimen.PROXY_PURPOSES.includes(pan.basicInfo.purpose),
             canSit: qimen.takesSeat(pan.basicInfo),
             isRealtime: req.path === '/',
             pro,

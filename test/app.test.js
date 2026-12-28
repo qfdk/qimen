@@ -142,7 +142,8 @@ test('没有出生年可选坐位：盘上标人，链接保留；填了出生�
     assert.match(seated, /<option value="9" selected>正南/);
     assert.ok(!seated.includes('才能看出盘中哪一宫是你'));
     const links = [...seated.matchAll(/href="(\/[^"]*\?[^"]+)"/g)].map(m => new URL(m[1].replace(/&(amp|#38);/g, '&'), base));
-    assert.ok(links.length && links.every(u => u.searchParams.get('seat') === '9'));
+    // 换成替别人问时，坐位是自己的，不带过去
+    assert.ok(links.length && links.every(u => (u.searchParams.get('seat') === '9') !== (u.searchParams.get('proxy') === '1')));
     const at = o => qimen.calculate(new Date('2026-06-09T10:00:00'), { seat: '9', ...o });
     const both = await (await get('/custom', { ...AT, seat: '9', birth: '1988' })).text();
     assert.equal(marks(both), 1);
@@ -178,6 +179,43 @@ test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事�
     assert.equal((await get('/custom', { ...AT, purpose: '婚姻', kind: '讨债' })).status, 400);
     const { basicInfo } = await (await get('/api/qimen', { ...AT, purpose: '财运' })).json();
     assert.equal(basicInfo.kind, '投资');
+});
+
+test('事业可以替别人问：填当事人的出生年，换回自己或换事类时不会认错人', async () => {
+    const hrefs = html => [...html.matchAll(/href="(\/[^"]*\?[^"]+)"/g)].map(m => new URL(m[1].replace(/&(amp|#38);/g, '&'), base));
+    const at = async params => (await get('/custom', { ...AT, purpose: '事业', kind: '升职', ...params })).text();
+    const self = await at({ birth: '1975', other: '1960', seat: '9', nobirth: '1' });
+    assert.match(self, /求测人的出生年/);
+    const toProxy = hrefs(self).filter(u => u.searchParams.get('proxy') === '1');
+    assert.equal(toProxy.length, 1);
+    // 换人问，原来填的是自己的，不能当成家人的；对手还是那个对手
+    assert.deepEqual(['birth', 'seat', 'nobirth', 'other', 'kind'].map(k => toProxy[0].searchParams.get(k) || ''), ['', '', '', '1960', '升职']);
+
+    const html = await at({ proxy: '1', birth: '1973', seat: '9' });
+    assert.match(html, /当事人的出生年/);
+    assert.ok(!/求测人的出生年|坐位（代替出生年）|是你。/.test(html));
+    assert.match(html, /<b>人<\/b>是当事人/);
+    assert.equal(html.match(/<b>人<\/b><\/span>/g).length, 1);
+    assert.equal(html.match(/name="proxy" value="1"/g).length, 2);
+    const links = hrefs(html);
+    const same = links.filter(u => u.searchParams.get('purpose') === '事业' && u.searchParams.get('birth') === '1973');
+    assert.ok(same.length >= 4 && same.every(u => u.searchParams.get('proxy') === '1'));
+    // 回到自己问、换成别的事，都不能把家人的出生年当成自己的
+    const rest = links.filter(u => !u.searchParams.get('proxy'));
+    assert.ok(rest.length >= 10 && rest.every(u => !u.searchParams.get('birth')));
+    for (const u of links) assert.equal((await fetch(u)).status, 200, u.href);
+
+    const copied = copyOf(html);
+    assert.match(copied, /\n替别人问，下面的当事人不是来问的人\n当事人：1973 年生/);
+    assert.ok(!/求测人|坐在/.test(copied));
+    assert.match(copyOf(await at({ proxy: '1' })), /没有当事人的出生年/);
+
+    for (const params of [{ proxy: 'x' }, { proxy: '1', purpose: '婚姻', kind: '' }]) {
+        const query = { ...AT, purpose: '事业', ...params };
+        if (!query.kind) delete query.kind;
+        assert.equal((await get('/custom', query)).status, 400);
+    }
+    assert.ok(!(await (await get('/custom', { ...AT, purpose: '婚姻' })).text()).includes('proxy=1'));
 });
 
 test('页面引用的样式、脚本与图标都存在', async () => {

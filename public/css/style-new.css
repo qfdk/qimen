@@ -126,6 +126,7 @@ select {
 .ask, .all-geju { padding: 16px; background: #fff; border-radius: 10px; }
 .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; align-items: end; scroll-margin-top: 12px; }
 .ask:not(.three) .primary { grid-column: 1 / -1; }
+.ask .whose { grid-column: 1 / -1; margin: -8px 0 -4px; }
 .ask .hint { grid-column: 1 / -1; }
 
 .level { display: inline-block; padding: 0 7px; font-size: 13px; line-height: 22px; font-weight: 600; color: #fff; border-radius: 4px; white-space: nowrap; }
@@ -304,6 +305,7 @@ dialog .hint { margin: -6px 0 12px; }
     .purposes { grid-template-columns: repeat(var(--all), 1fr); }
     .kinds { margin-left: -14px; }
     .kinds a { flex: none; padding: 0 14px; }
+    .ask .whose { margin-left: -14px; }
     .ask { padding: 20px; }
     .ask.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .ask.three .primary { grid-column: 1 / -1; }

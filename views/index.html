@@ -8,7 +8,9 @@ const level = l => l.endsWith('ji') ? 'lv-ji' : l.endsWith('xiong') ? 'lv-xiong'
 const gongText = g => constants.JIU_GONG[g].name + constants.JIU_GONG[g].cn + '宫';
 const [panDate, panTime] = qimen.basicInfo.date.split(' ');
 const { self, other } = qimen.nianMing;
-const { purpose, kind, juMethod, jiMethod, anMethod } = qimen.basicInfo;
+const { purpose, kind, juMethod, jiMethod, anMethod, proxy } = qimen.basicInfo;
+// 第一个人是谁
+const selfName = proxy ? '当事人' : purpose === '学业' ? '考生' : '求测人';
 // 第二个人是谁，随所问之事而变
 const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || (kind === '被抓被查' ? '当事人' : '对方');
 // 解盘前还缺谁的出生年；缺了就只有盘，没有结论
@@ -86,7 +88,7 @@ const stand = an && an.stand;
             <section class="verdict">
                 <div>
                     <h1>先填<%= need %>的出生年，再解盘</h1>
-                    <p><% if (purpose === '寻人') { %>人身安全最要紧，请先报警。<% } else if (purpose === '健康') { %>给自己问，就填自己的。身体不舒服要先看医生。<% } else { %>有了出生年，才知道盘上哪一宫是<%= need === '考生' ? '考生' : '你' %>。不方便说，可以选坐位代替。<% } %></p>
+                    <p><% if (purpose === '寻人') { %>人身安全最要紧，请先报警。<% } else if (purpose === '健康') { %>给自己问，就填自己的。身体不舒服要先看医生。<% } else if (proxy) { %>替人问，看的是当事人，不是你。<% } else { %>有了出生年，才知道盘上哪一宫是<%= need === '考生' ? '考生' : '你' %>。不方便说，可以选坐位代替。<% } %></p>
                     <% if (canSit) { %><a class="to-ask" href="<%= link({ nobirth: 1 }) %>">不知道出生年，按起局的日子看</a><% } %>
                 </div>
             </section>
@@ -104,7 +106,7 @@ const stand = an && an.stand;
                     <%- include('standardGongTemplate.ejs', { g, qimen, constants, canSit }) %>
                     <% }) %>
                 </div>
-                <p class="legend"><% if (self || seated || stand) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
+                <p class="legend"><% if (self || seated || stand) { %><b>人</b>是<%= proxy ? '当事人' : '你' %><%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
                 <button type="button" class="copy<%= solves ? '' : ' primary' %>" id="copyPanBtn">复制盘面给 AI</button>
             </section>
 
@@ -118,7 +120,13 @@ const stand = an && an.stand;
                 <input type="hidden" name="ju" value="<%= juMethod %>">
                 <input type="hidden" name="ji" value="<%= jiMethod %>">
                 <input type="hidden" name="an" value="<%= anMethod %>">
-                <label><%= purpose === '学业' ? '考生' : '求测人' %>的出生年
+                <% if (canProxy) { %>
+                <nav class="kinds whose" aria-label="替谁问">
+                    <a href="<%= link(proxy ? { proxy: '', birth: '' } : {}) %>"<%- proxy ? '' : ' aria-current="true"' %>>给自己问</a><a href="<%= link(proxy ? {} : { proxy: 1, birth: '', seat: '', nobirth: '' }) %>"<%- proxy ? ' aria-current="true"' : '' %>>替别人问</a>
+                </nav>
+                <% if (proxy) { %><input type="hidden" name="proxy" value="1"><% } %>
+                <% } %>
+                <label><%= selfName %>的出生年
                     <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="<%= otherFirst ? '选填' : '如 1988' %>" value="<%= self ? self.year : '' %>">
                 </label>
                 <% if (kind !== '找工作') { %>
@@ -132,7 +140,7 @@ const stand = an && an.stand;
                 </label>
                 <% } else if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
                 <button type="submit" class="primary"><%= solves ? '解盘' : '排盘' %></button>
-                <p class="hint"><% if (stand) { %><strong>没填出生年，先用起局的日子代表你；填上就按出生年看。</strong><% } else if (!need && !self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
+                <p class="hint"><% if (stand) { %><strong>没填出生年，先用起局的日子代表你；填上就按出生年看。</strong><% } else if (!need && !self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是<%= proxy ? '当事人' : '你' %>。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
             </form>
 
             <% if (!solves) { %>
@@ -243,6 +251,7 @@ const stand = an && an.stand;
             <h2 id="timeTitle">选时间起局</h2>
             <input type="hidden" name="purpose" value="<%= purpose %>">
             <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
+            <% if (proxy) { %><input type="hidden" name="proxy" value="1"><% } %>
             <input type="hidden" name="birth" value="<%= self ? self.year : '' %>">
             <input type="hidden" name="other" value="<%= other ? other.year : '' %>">
             <% if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
@@ -287,7 +296,7 @@ const stand = an && an.stand;
     <dialog id="helpDialog" aria-labelledby="helpTitle">
         <div class="dialog-body">
             <h2 id="helpTitle">使用说明</h2>
-            <p>心里起了念头要问一件事，就用那个时辰起局。选好所问之事，填上出生年，再点“<%= solves ? '解盘' : '排盘' %>”。<%= solves ? '' : '然后点“复制盘面给 AI”，粘贴到 AI 对话里请它分析。' %>问感情、合作填上对方的出生年，替人问病填病人的<%= purposes.includes('寻人') ? '，寻人填走失的人的' : '' %>。</p>
+            <p>心里起了念头要问一件事，就用那个时辰起局。选好所问之事，填上出生年，再点“<%= solves ? '解盘' : '排盘' %>”。<%= solves ? '' : '然后点“复制盘面给 AI”，粘贴到 AI 对话里请它分析。' %><% if (purposes.includes('事业')) { %>替家人问工作、晋升，在“事业”里选“替别人问”。<% } %>问感情、合作填上对方的出生年，替人问病填病人的<%= purposes.includes('寻人') ? '，寻人填走失的人的' : '' %>。</p>
             <h3>盘上的字</h3>
             <ul>
                 <li><strong>三奇六仪：</strong>乙、丙、丁为三奇，戊、己、庚、辛、壬、癸为六仪，甲遁于六仪之下。</li>

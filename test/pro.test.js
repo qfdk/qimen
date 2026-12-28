@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qimen-pro-'));
-fs.writeFileSync(path.join(dir, 'index.js'), `module.exports = () => ({ PURPOSES: ['综合', '财运', '健康', '寻人', '官司'], analyze() {
+fs.writeFileSync(path.join(dir, 'index.js'), `module.exports = () => ({ PURPOSES: ['综合', '事业', '财运', '健康', '寻人', '官司'], analyze() {
     const plain = { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '公开总断', suggestions: ['公开建议'],
         steps: [{ title: '公开标题', lines: [{ text: '公开结论' }] }], timing: ['公开应期'] };
     const full = { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '机密总断', suggestions: ['机密建议'],
@@ -109,6 +109,8 @@ test('先填出生年再解盘：没填时只给盘，页面和接口都不给�
         // 问别人的事，坐位和起局的日子都代替不了
         [{ purpose: '健康' }, '病人'], [{ purpose: '健康', seat: '9', nobirth: '1' }, '病人'], [{ purpose: '健康', other: '1990' }, ''], [{ purpose: '健康', birth: '1990' }, ''],
         [{ purpose: '寻人', birth: '1990', seat: '9', nobirth: '1' }, '走失的人'], [{ purpose: '寻人', other: '1990' }, ''],
+        [{ purpose: '事业', birth: '1990' }, ''], [{ purpose: '事业', proxy: '1', birth: '1990' }, ''],
+        [{ purpose: '事业', proxy: '1', seat: '9', nobirth: '1', other: '1990' }, '当事人'],
         // 只劝人请律师，用不着出生年
         [{ purpose: '官司', kind: '被抓被查' }, ''], [{ purpose: '官司', kind: '被人起诉' }, '求测人']
     ];

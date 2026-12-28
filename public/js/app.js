@@ -89,7 +89,7 @@ function buildCopyText(pan) {
     var place = function(g) { return ga[g].gongName + '一二三四五六七八九'[g - 1]; };
     var purpose = b.purpose;
     // 病人、走失的人不在跟前，坐位代替不了
-    var seated = pan.seat && !pan.nianMing.self && purpose !== '健康' && purpose !== '寻人' && b.kind !== '被抓被查';
+    var seated = pan.seat && !pan.nianMing.self && purpose !== '健康' && purpose !== '寻人' && b.kind !== '被抓被查' && !b.proxy;
     var L = [];
 
     L.push('【奇门遁甲排盘】');
@@ -101,12 +101,14 @@ function buildCopyText(pan) {
     L.push('值符：' + pan.zhiFuXing + '落' + place(pan.zhiFuGong) + '宫，值使：' + pan.zhiShiMen + '落' + place(pan.zhiShiGong) + '宫');
     L.push('日柱空亡：' + pan.kongWangZhi.join('') + '，驿马：' + pan.maStar.zhi);
     L.push('所问之事：' + purpose + (b.kind ? '（' + b.kind + '）' : ''));
-    [['self', purpose === '学业' ? '考生' : '求测人'],
+    var asker = b.proxy ? '当事人' : purpose === '学业' ? '考生' : '求测人';
+    if (b.proxy) L.push('替别人问，下面的当事人不是来问的人');
+    [['self', asker],
         ['other', { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || (b.kind === '被抓被查' ? '当事人' : '对方')]].forEach(function(item) {
         var who = pan.nianMing[item[0]];
         if (who) L.push(item[1] + '：' + who.year + ' 年生，年命' + who.ganZhi + '，落' + place(who.gong) + '宫');
     });
-    if (seated) L.push((purpose === '学业' ? '考生' : '求测人') + '：没有出生年，坐在' + ga[pan.seat].direction + '，以' + place(pan.seat) + '宫代替年命');
+    if (seated) L.push(asker + '：没有出生年，坐在' + ga[pan.seat].direction + '，以' + place(pan.seat) + '宫代替年命');
     L.push('');
 
     // 九宫格，和页面同一个排列：每宫依次为宫名、八神、九星、八门、天盘加地盘、暗干与空亡驿马
@@ -138,7 +140,7 @@ function buildCopyText(pan) {
     L.push('- 上面只有盘面，没有附任何判断，请你自己断，每条都说明看的是哪一宫。');
     L.push('- 盘已排好，不要重排，也不要改动。每格从上到下是宫名、八神、九星、八门、天盘干加地盘干、暗干；“空”是空亡，“马”是驿马。');
     L.push('- 天盘写着两个干的那一宫，第二个是中五宫寄来的干。');
-    if (!pan.nianMing.self && !seated) L.push('- 没有求测人的出生年，需要的话先问清楚。');
+    if (!pan.nianMing.self && !seated) L.push('- 没有' + asker + '的出生年，需要的话先问清楚。');
     L.push('- 拿不准就直说。涉及健康、法律、投资或人身安全，提醒找专业人士或报警。');
     return L.join('\n');
 }
