@@ -5,7 +5,7 @@ const a = qimen.jiuGongAnalysis[g];
 const wx = el => (el ? 'wx-' + el : '');
 const marks = [];
 for (const [key, mark] of [['self', '人'], ['other', '对']]) if (qimen.nianMing[key] && qimen.nianMing[key].gong === g) marks.push(mark);
-if (qimen.seat === g && !qimen.nianMing.self && !['健康', '寻人'].includes(qimen.basicInfo.purpose) && qimen.basicInfo.kind !== '被抓被查') marks.unshift('人');
+if (qimen.seat === g && !qimen.nianMing.self && canSit) marks.unshift('人');
 if (qimen.analysis && qimen.analysis.stand && qimen.analysis.stand.gong === g) marks.unshift('人');
 if (qimen.analysis && qimen.analysis.roles && qimen.analysis.roles.some(r => r.key === 'yong' && r.gong === g)) marks.push('用');
 const title = [a.gongName + JIU_GONG[g].cn + '宫', a.shen, a.xing, a.men, `天盘${a.tianGan}${a.jiGan}`, `地盘${a.diGan}`,

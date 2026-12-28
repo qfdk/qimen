@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qimen-pro-'));
-fs.writeFileSync(path.join(dir, 'index.js'), `module.exports = () => ({ PURPOSES: ['综合', '财运'], analyze() {
+fs.writeFileSync(path.join(dir, 'index.js'), `module.exports = () => ({ PURPOSES: ['综合', '财运', '健康', '寻人', '官司'], analyze() {
     const plain = { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '公开总断', suggestions: ['公开建议'],
         steps: [{ title: '公开标题', lines: [{ text: '公开结论' }] }], timing: ['公开应期'] };
     const full = { overallJiXiong: 'da_ji', overallJiXiongText: '大吉', summary: '机密总断', suggestions: ['机密建议'],
@@ -37,9 +37,9 @@ after(() => {
     fs.rmSync(dir, { recursive: true });
 });
 
-const PAGE = '/custom?date=2026-06-09&time=10%3A00';
+const PAGE = '/custom?date=2026-06-09&time=10%3A00&birth=1990';
 const page = async (cookie = '') => (await fetch(base + PAGE, { headers: { cookie } })).text();
-const api = async (cookie = '') => (await fetch(`${base}/api/qimen?date=2026-06-09&time=10:00`, { headers: { cookie } })).text();
+const api = async (cookie = '') => (await fetch(`${base}/api/qimen?date=2026-06-09&time=10:00&birth=1990`, { headers: { cookie } })).text();
 const enter = body => fetch(`${base}/pro`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ back: PAGE, ...body }) });
 const copyOf = text => {
     const context = {};
@@ -98,6 +98,52 @@ test('输对密码才看得到，改密码后旧登录失效，也能退出', as
     setPassword('换了');
     assert.ok(!(await page(cookie)).includes('机密'));
     setPassword(PASSWORD);
+});
+
+test('先填出生年再解盘：没填时只给盘，页面和接口都不给结论', async () => {
+    const cookie = cookieOf(await enter({ password: PASSWORD }));
+    const at = (route, params, headers = {}) => fetch(`${base}${route}?${new URLSearchParams({ date: '2026-06-09', time: '10:00', ...params })}`, { headers });
+    const cases = [
+        // 参数，该先填谁的
+        [{}, '求测人'], [{ purpose: '财运', other: '1990' }, '求测人'], [{ birth: '1990' }, ''], [{ seat: '9' }, ''], [{ nobirth: '1' }, ''],
+        // 问别人的事，坐位和起局的日子都代替不了
+        [{ purpose: '健康' }, '病人'], [{ purpose: '健康', seat: '9', nobirth: '1' }, '病人'], [{ purpose: '健康', other: '1990' }, ''], [{ purpose: '健康', birth: '1990' }, ''],
+        [{ purpose: '寻人', birth: '1990', seat: '9', nobirth: '1' }, '走失的人'], [{ purpose: '寻人', other: '1990' }, ''],
+        // 只劝人请律师，用不着出生年
+        [{ purpose: '官司', kind: '被抓被查' }, ''], [{ purpose: '官司', kind: '被人起诉' }, '求测人']
+    ];
+    for (const [params, need] of cases) {
+        for (const headers of [{}, { cookie }]) {
+            const why = JSON.stringify([params, headers.cookie ? '专业' : '访客']);
+            const html = await (await at('/custom', params, headers)).text();
+            const json = await (await at('/api/qimen', params, headers)).json();
+            assert.equal(html.match(/<a class="gong /g).length, 9, why);
+            assert.ok(!/undefined|NaN|\[object/.test(html), why);
+            assert.equal(json.needBirth, need, why);
+            assert.equal(html.includes(`先填${need}的出生年，再解盘`), !!need, why);
+            assert.equal(json.analysis === null, !!need, why);
+            assert.equal(/(公开|机密)总断/.test(html), !need, why);
+            if (need) assert.ok(!/怎么办|class="mark"/.test(html) && html.includes('>解盘</button>'), why);
+            // 没有解盘也不能从逐宫详解里漏出判断
+            if (!headers.cookie) assert.ok(!/机密/.test(html + JSON.stringify(json)), why);
+        }
+    }
+    // 确实不知道的，有一条路可走，之后换时辰、换事类都记着
+    const blank = await (await at('/custom', {})).text();
+    const href = blank.match(/<a class="to-ask" href="([^"]+)"/)[1].replace(/&(amp|#38);/g, '&');
+    const skipped = await (await fetch(new URL(href, base))).text();
+    assert.ok(skipped.includes('公开总断'));
+    const links = [...skipped.matchAll(/href="(\/[^"]*\?[^"]+)"/g)].map(m => new URL(m[1].replace(/&(amp|#38);/g, '&'), base));
+    assert.ok(links.length > 5 && links.every(u => u.searchParams.get('nobirth') === '1'));
+    assert.match(skipped, /<dialog id="timeDialog"[\s\S]*name="nobirth" value="1"[\s\S]*<\/dialog>/);
+    // 填上以后就不再带着
+    assert.ok(!(await (await at('/custom', { birth: '1990', nobirth: '1' })).text()).includes('nobirth'));
+    for (const purpose of ['健康', '寻人']) assert.ok(!(await (await at('/custom', { purpose })).text()).includes('不知道出生年'), purpose);
+    assert.match(await (await at('/custom', { purpose: '寻人' })).text(), /先报警/);
+    // 必须填的那一栏不能写“选填”
+    const optional = async purpose => (await (await at('/custom', { purpose })).text()).match(/<input type="number" name="(\w+)"[^>]*placeholder="选填"/)[1];
+    assert.deepEqual([await optional('财运'), await optional('健康'), await optional('寻人')], ['other', 'birth', 'birth']);
+    assert.equal((await at('/custom', { nobirth: 'x' })).status, 400);
 });
 
 test('只跳回本站的盘', async () => {

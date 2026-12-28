@@ -11,8 +11,11 @@ const { self, other } = qimen.nianMing;
 const { purpose, kind, juMethod, jiMethod, anMethod } = qimen.basicInfo;
 // 第二个人是谁，随所问之事而变
 const otherName = { '健康': '病人', '寻人': '走失的人', '事业': '竞争对手' }[purpose] || (kind === '被抓被查' ? '当事人' : '对方');
-// 病人、走失的人、被抓的人不在跟前，坐位代替不了
-const canSit = !['健康', '寻人'].includes(purpose) && kind !== '被抓被查';
+// 解盘前还缺谁的出生年；缺了就只有盘，没有结论
+const need = qimen.needBirth;
+const solves = !!(an || need);
+// 问病、找人，要紧的是那个人的出生年
+const otherFirst = ['健康', '寻人'].includes(purpose);
 const seated = canSit && !self && qimen.seat;
 // 断局模块另外认定了哪一宫是求测人
 const stand = an && an.stand;
@@ -70,13 +73,21 @@ const stand = an && an.stand;
         </nav>
         <% } %>
 
-        <div class="layout<%= an ? '' : ' no-an' %>">
+        <div class="layout<%= solves ? '' : ' no-an' %><%= need ? ' need' : '' %>">
             <% if (an) { %>
             <section class="verdict <%= level(an.overallJiXiong) %>" aria-label="总断">
                 <span class="mark"><%= an.overallJiXiongText %></span>
                 <div>
                     <h1><%= an.summary %></h1>
-                    <% if (canSit ? !self && !seated : !other) { %><a class="to-ask" href="#ask">填上出生年再看</a><% } %>
+                    <% if (stand) { %><a class="to-ask" href="#ask">填上出生年再看</a><% } %>
+                </div>
+            </section>
+            <% } else if (need) { %>
+            <section class="verdict">
+                <div>
+                    <h1>先填<%= need %>的出生年，再解盘</h1>
+                    <p><% if (purpose === '寻人') { %>人身安全最要紧，请先报警。<% } else if (purpose === '健康') { %>给自己问，就填自己的。身体不舒服要先看医生。<% } else { %>有了出生年，才知道盘上哪一宫是<%= need === '考生' ? '考生' : '你' %>。不方便说，可以选坐位代替。<% } %></p>
+                    <% if (canSit) { %><a class="to-ask" href="<%= link({ nobirth: 1 }) %>">不知道出生年，按起局的日子看</a><% } %>
                 </div>
             </section>
             <% } %>
@@ -90,11 +101,11 @@ const stand = an && an.stand;
                 <p class="si-zhu"><% [['年', 'year'], ['月', 'month'], ['日', 'day'], ['时', 'time']].forEach(([label, key]) => { %><span><small><%= label %></small><%= qimen.siZhu[key] %></span><% }) %></p>
                 <div class="pan-grid">
                     <% ['4', '9', '2', '3', '5', '7', '8', '1', '6'].forEach(g => { %>
-                    <%- include('standardGongTemplate.ejs', { g, qimen, constants }) %>
+                    <%- include('standardGongTemplate.ejs', { g, qimen, constants, canSit }) %>
                     <% }) %>
                 </div>
                 <p class="legend"><% if (self || seated || stand) { %><b>人</b>是你<%= other || full ? '，' : '。' %><% } %><% if (other) { %><b>对</b>是<%= otherName %><%= full ? '，' : '。' %><% } %><% if (full) { %><b>用</b>是要看的事。<% } %>红框为值符，蓝框为值使。点任一宫看详解。</p>
-                <button type="button" class="copy<%= an ? '' : ' primary' %>" id="copyPanBtn">复制盘面给 AI</button>
+                <button type="button" class="copy<%= solves ? '' : ' primary' %>" id="copyPanBtn">复制盘面给 AI</button>
             </section>
 
             <form id="ask" class="ask<%= canSit && kind !== '找工作' ? ' three' : '' %>" action="<%= isRealtime ? '/' : '/custom' %>" method="get">
@@ -107,12 +118,12 @@ const stand = an && an.stand;
                 <input type="hidden" name="ju" value="<%= juMethod %>">
                 <input type="hidden" name="ji" value="<%= jiMethod %>">
                 <input type="hidden" name="an" value="<%= anMethod %>">
-                <label><%= purpose === '学业' ? '考生' : '你' %>的出生年
-                    <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="如 1988" value="<%= self ? self.year : '' %>">
+                <label><%= purpose === '学业' ? '考生' : '求测人' %>的出生年
+                    <input type="number" name="birth" inputmode="numeric" min="1800" max="2099" placeholder="<%= otherFirst ? '选填' : '如 1988' %>" value="<%= self ? self.year : '' %>">
                 </label>
                 <% if (kind !== '找工作') { %>
                 <label><%= otherName %>的出生年
-                    <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="选填" value="<%= other ? other.year : '' %>">
+                    <input type="number" name="other" inputmode="numeric" min="1800" max="2099" placeholder="<%= otherFirst ? '如 1988' : '选填' %>" value="<%= other ? other.year : '' %>">
                 </label>
                 <% } %>
                 <% if (canSit) { %>
@@ -120,11 +131,11 @@ const stand = an && an.stand;
                     <select name="seat"><option value="">选填</option><% seats.forEach(g => { %><option value="<%= g %>"<%= g === qimen.seat ? ' selected' : '' %>><%= constants.JIU_GONG[g].direction %></option><% }) %></select>
                 </label>
                 <% } else if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
-                <button type="submit" class="primary"><%= an ? '解盘' : '排盘' %></button>
-                <p class="hint"><% if (stand) { %><strong>没填出生年，先用起局的日子代表你；填上就按出生年看。</strong><% } else if (!self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
+                <button type="submit" class="primary"><%= solves ? '解盘' : '排盘' %></button>
+                <p class="hint"><% if (stand) { %><strong>没填出生年，先用起局的日子代表你；填上就按出生年看。</strong><% } else if (!need && !self && !other && !seated) { %><strong>填上出生年，才能看出盘中哪一宫是你。</strong><% } %>立春（2 月 4 日前后）以前出生的，填上一年。<% if (canSit) { %>坐位指<%= purpose === '学业' ? '考生' : '你' %>坐在屋里的哪一方，填了出生年就不看它。<% } %></p>
             </form>
 
-            <% if (!an) { %>
+            <% if (!solves) { %>
             <section class="all-geju">
                 <h1>全盘格局（<%= qimen.geju.length %>）</h1>
                 <%- include('geju.ejs', { geju: qimen.geju, level }) %>
@@ -184,7 +195,7 @@ const stand = an && an.stand;
                 <% } %>
                 <% } %>
 
-                <% if (an) { %>
+                <% if (solves) { %>
                 <details>
                     <summary>全盘格局（<%= qimen.geju.length %>）</summary>
                     <%- include('geju.ejs', { geju: qimen.geju, level }) %>
@@ -209,7 +220,7 @@ const stand = an && an.stand;
                 </details>
             </div>
 
-        <footer><%= an ? '结论由固定规则算出，供学习和复盘参考，' : '盘面供学习和研究参考，AI 的解读也可能出错，' %>不能替代医疗、法律或投资方面的专业意见。
+        <footer><%= solves ? '结论由固定规则算出，供学习和复盘参考，' : '盘面供学习和研究参考，AI 的解读也可能出错，' %>不能替代医疗、法律或投资方面的专业意见。
             <% if (pro) { %>
             <form action="/pro" method="post">
                 <input type="hidden" name="back" value="<%= link({ now: isRealtime }) %>">
@@ -235,6 +246,7 @@ const stand = an && an.stand;
             <input type="hidden" name="birth" value="<%= self ? self.year : '' %>">
             <input type="hidden" name="other" value="<%= other ? other.year : '' %>">
             <% if (qimen.seat) { %><input type="hidden" name="seat" value="<%= qimen.seat %>"><% } %>
+            <% if (nobirth) { %><input type="hidden" name="nobirth" value="1"><% } %>
             <label>日期<input type="date" name="date" min="1600-01-01" max="9999-12-31" value="<%= panDate %>" required></label>
             <label>当地时间<input type="time" name="time" value="<%= panTime.slice(0, 5) %>" required></label>
             <details>
@@ -261,7 +273,7 @@ const stand = an && an.stand;
     <dialog id="proDialog" aria-labelledby="proTitle">
         <form action="/pro" method="post">
             <h2 id="proTitle">专业模式</h2>
-            <p class="hint" id="proHint"><%= an ? '输入密码后，会写出每一步的推演和依据。' : '输入密码后，会直接给出解盘。' %></p>
+            <p class="hint" id="proHint"><%= solves ? '输入密码后，会写出每一步的推演和依据。' : '输入密码后，会直接给出解盘。' %></p>
             <input type="hidden" name="back" value="<%= link({ now: isRealtime }) %>">
             <label>密码<input type="password" name="password" autocomplete="current-password" required autofocus></label>
             <div class="actions">
@@ -275,7 +287,7 @@ const stand = an && an.stand;
     <dialog id="helpDialog" aria-labelledby="helpTitle">
         <div class="dialog-body">
             <h2 id="helpTitle">使用说明</h2>
-            <p>心里起了念头要问一件事，就用那个时辰起局。选好所问之事，填上出生年，再点“<%= an ? '解盘' : '排盘' %>”。<%= an ? '' : '然后点“复制盘面给 AI”，粘贴到 AI 对话里请它分析。' %>问感情、合作填上对方的出生年，替人问病填病人的<%= purposes.includes('寻人') ? '，寻人填走失的人的' : '' %>。</p>
+            <p>心里起了念头要问一件事，就用那个时辰起局。选好所问之事，填上出生年，再点“<%= solves ? '解盘' : '排盘' %>”。<%= solves ? '' : '然后点“复制盘面给 AI”，粘贴到 AI 对话里请它分析。' %>问感情、合作填上对方的出生年，替人问病填病人的<%= purposes.includes('寻人') ? '，寻人填走失的人的' : '' %>。</p>
             <h3>盘上的字</h3>
             <ul>
                 <li><strong>三奇六仪：</strong>乙、丙、丁为三奇，戊、己、庚、辛、壬、癸为六仪，甲遁于六仪之下。</li>

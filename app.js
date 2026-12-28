@@ -29,7 +29,7 @@ const MIN_YEAR = 1600;
  * 校验请求参数并排盘；参数有误时抛出带 status 的错误
  */
 function panFromRequest(req) {
-    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', kind = (qimen.KINDS[purpose] || [''])[0], ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], an: anMethod = qimen.AN_METHODS[0], birth = '', other = '', seat = ''} = req.query;
+    const {date: dateStr, time: timeStr, method = '时家', purpose = '综合', kind = (qimen.KINDS[purpose] || [''])[0], ju: juMethod = qimen.JU_METHODS[0], ji: jiMethod = qimen.JI_METHODS[0], an: anMethod = qimen.AN_METHODS[0], birth = '', other = '', seat = '', nobirth = ''} = req.query;
     const reject = (message) => {
         throw Object.assign(new Error(message), {status: 400});
     };
@@ -41,6 +41,7 @@ function panFromRequest(req) {
     if (!qimen.JI_METHODS.includes(jiMethod)) reject('不支持的寄宫方法');
     if (!qimen.AN_METHODS.includes(anMethod)) reject('不支持的暗干排法');
     if (seat && !qimen.SEATS.includes(seat)) reject('不支持的方位');
+    if (!['', '1'].includes(nobirth)) reject('无效的参数');
     const [birthYear, otherYear] = [birth, other].map(year => {
         if (year === '') return undefined;
         if (!YEAR_RE.test(year)) reject('无效的出生年');
@@ -58,13 +59,16 @@ function panFromRequest(req) {
     }
     const pan = qimen.calculate(date, {purpose, kind, juMethod, jiMethod, anMethod, birthYear, otherYear, seat});
     const pro = isPro(req);
-    return {date, pro, pan: pro ? pan : plainView(pan)};
+    const view = pro ? pan : plainView(pan);
+    // 先有出生年，才知道哪一宫是当事的人；缺了就只给盘，不给结论。没接断局模块时本来就只排盘
+    const need = view.analysis ? qimen.needBirth(pan, nobirth === '1') : '';
+    return {date, pro, nobirth: nobirth === '1' && !birthYear, pan: {...(need ? plainView(pan) : view), ...(need && {analysis: null}), needBirth: need}};
 }
 
 /**
  * 以当前盘为基础生成链接，只改动给定的条件
  */
-function linkBuilder(date, pan) {
+function linkBuilder(date, pan, nobirth) {
     const pad = (n) => String(n).padStart(2, '0');
     // now 为真时不带时间，回到此刻起局
     return ({now = false, shiftHours = 0, ...changes} = {}) => {
@@ -84,6 +88,7 @@ function linkBuilder(date, pan) {
             ...(pan.nianMing.self && {birth: pan.nianMing.self.year}),
             ...(pan.nianMing.other && {other: pan.nianMing.other.year}),
             ...(pan.seat && {seat: pan.seat}),
+            ...(nobirth && {nobirth: 1}),
             ...changes
         });
         return `${now ? '/' : '/custom'}?${query}`;
@@ -93,7 +98,7 @@ function linkBuilder(date, pan) {
 // 首页实时排盘；/custom 按参数排盘
 app.get(['/', '/custom'], (req, res) => {
     try {
-        const {date, pan, pro} = panFromRequest(req);
+        const {date, pan, pro, nobirth} = panFromRequest(req);
         res.set('Cache-Control', 'private, no-cache');
         res.render('index', {
             qimen: pan,
@@ -104,7 +109,9 @@ app.get(['/', '/custom'], (req, res) => {
             juMethods: qimen.JU_METHODS,
             jiMethods: qimen.JI_METHODS,
             anMethods: qimen.AN_METHODS,
-            link: linkBuilder(date, pan),
+            link: linkBuilder(date, pan, nobirth),
+            nobirth,
+            canSit: qimen.takesSeat(pan.basicInfo),
             isRealtime: req.path === '/',
             pro,
             canPro: hasPassword()

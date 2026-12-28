@@ -137,6 +137,10 @@ select {
 /* 总断：吉凶做成一块色牌，是整页最重的一笔 */
 .verdict { display: flex; gap: 16px; align-items: center; padding: 8px 0; }
 .verdict h1 { font-size: 24px; line-height: 1.4; text-wrap: balance; }
+.verdict h1 + p { margin-top: 6px; }
+/* 还没填出生年时，表单提到盘的前面 */
+.need .verdict { order: -2; }
+.need .ask { order: -1; }
 .to-ask { display: inline-block; padding: 8px 0; line-height: 28px; font-size: 15px; color: var(--accent-deep); text-underline-offset: 5px; }
 .mark { flex: none; display: grid; place-items: center; width: 72px; aspect-ratio: 1; font-size: 26px; font-weight: 700; color: #fff; background: var(--tone); border-radius: 14px; white-space: nowrap; }
 
@@ -328,7 +332,7 @@ dialog .hint { margin: -6px 0 12px; }
     .verdict h1 { font-size: 36px; }
     .mark { width: 112px; font-size: 40px; border-radius: 18px; }
     .ask { grid-area: ask; }
-    .to-ask { display: none; }
+    .layout:not(.need) .to-ask { display: none; }
     .facts { grid-area: facts; }
     .reading { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px 64px; padding-top: 44px; }
     .reading:has(.tall) { grid-template-rows: auto 1fr; }

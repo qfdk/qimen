@@ -165,6 +165,8 @@ test('财运可分投资、买卖、借钱、讨债；换时辰保留，换事�
     assert.equal((await get('/custom', { ...AT, purpose: '财运', kind: 'x' })).status, 400);
     assert.match(await (await get('/custom', { ...AT, purpose: '失物', kind: '车' })).text(), /aria-label="失物的哪一种"/);
     assert.match(await (await get('/custom', { ...AT, purpose: '学业', kind: '路考' })).text(), /name="kind" value="路考"/);
+    // 没接断局模块的只排盘，不拿出生年拦人
+    assert.ok(!html.includes('再解盘'));
     // 还没认准哪一家，谈不上竞争对手
     const asks = async kind => (await (await get('/custom', { ...AT, purpose: '事业', kind })).text()).includes('竞争对手的出生年');
     assert.deepEqual([await asks('找工作'), await asks('应聘')], [false, true]);
